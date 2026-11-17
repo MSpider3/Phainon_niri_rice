@@ -26,7 +26,8 @@ PanelWindow {
     required property var targetScreen
     property int strip: 40
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
     property bool editMode: false
     property var editingApp: null
@@ -261,7 +262,12 @@ PanelWindow {
     }
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: launcher.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:launcher"

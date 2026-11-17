@@ -23,7 +23,8 @@ PanelWindow {
     required property var targetScreen
     property int strip: 40
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
     // The open menu: "", wifi, bt, out, mic, battery, hours, plugins or apps
     property string section: ""
@@ -281,12 +282,17 @@ PanelWindow {
     }
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: panelWin.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:control"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown && gate.ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     anchors {
         top: true
         bottom: true
@@ -322,11 +328,21 @@ PanelWindow {
         if (section !== "bt" && BluetoothService.adapter?.discovering)
             BluetoothService.adapter.discovering = false;
     }
+    // The panel stays loaded once built (Chrome), so plugins are let go a minute after it closes
+    property bool pluginsHeld: false
+    Timer {
+        id: pluginRelease
+        interval: 60000
+        onTriggered: panelWin.pluginsHeld = false
+    }
     onShownChanged: {
         if (shown) {
+            pluginsHeld = true;
+            pluginRelease.stop();
             DgopService.addRef(["system"]);
             panel.forceActiveFocus();
         } else {
+            pluginRelease.restart();
             DgopService.removeRef(["system"]);
         }
     }
@@ -1047,7 +1063,9 @@ PanelWindow {
 
             Repeater {
                 id: pluginHost
-                model: panelWin.pluginIds
+                // Plugins poll (the network indicator every 2 s): hosted only while the panel is
+                // open and for a minute after.
+                model: panelWin.pluginsHeld ? panelWin.pluginIds : []
 
                 Loader {
                     required property string modelData

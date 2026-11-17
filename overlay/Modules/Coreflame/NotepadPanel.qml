@@ -15,7 +15,8 @@ PanelWindow {
     required property var targetScreen
     property int strip: 40
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
 
     readonly property real panelWidth: 680
@@ -56,14 +57,19 @@ PanelWindow {
     }
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: board.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:notepad"
     // The notepad's file browser and confirm dialogs are windows of their own: step down and let go
     // of the keyboard while one is open, or it would open underneath.
     WlrLayershell.layer: notepad.anyModalOpen ? WlrLayer.Top : WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: shown && !notepad.anyModalOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown && gate.ready && !notepad.anyModalOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
         bottom: true

@@ -39,7 +39,8 @@ a session.
 1. **Panels never unloaded.** The dashboard, control panel, clipboard, process list, power menu
    and cinematic player stayed in memory after their first use, and hidden control-panel widgets
    kept polling (the network indicator every 2 s). **Fixed:** a closed panel is unloaded after a
-   minute. The launcher and notepad stay loaded, so they open instantly.
+   minute. The launcher and notepad stay loaded, so they open instantly. (Changed on 18 November
+   2026: panels are kept again, without their polling; see "Smoothness pass on DMS 2.1".)
 2. **The lock-screen video kept decoding with the screen off**, and on battery it played the full
    1080p clip at full brightness. **Fixed:** it pauses while the screen is off. On battery it
    loops a 720p, 24 fps copy (`cinematics/lock-lite.mp4`; shell CPU about 3 % instead of 4.2 %,
@@ -101,6 +102,56 @@ Not an idle figure and not comparable with the Flame Reaver row above. With the 
 chimera was awake and walking (on mains with full motion it steps every 90–300 ms, faster the
 busier the CPU), and the render thread drew about 9 frames a second for it. An idle Khaslana
 measurement on battery is still to be taken.
+
+## Smoothness pass on DMS 2.1 (18 November 2026)
+
+After the move to DMS 2.1.2, stock DMS felt smoother than Coreflame. Measured in the nested
+sandbox (`dev/run-nested.sh`), Khaslana form, on mains, by logging a timestamp when a panel is asked
+to open and on every animation frame (a throwaway probe build, not part of the repo); five opens
+of each panel, medians.
+
+**What was wrong.** Every island panel is a full-screen layer surface that is mapped when it opens.
+Mapping it and drawing its first frame took longer than the panel's opening animation (150–200
+ms), and the animation started at the moment of the request. So the motion ran out before
+anything was on screen, and the panel appeared late and already open. On top of that, closed
+panels were unloaded after a minute, so most opens also had to build the panel first, and the
+process list and control-panel layout were rebuilt on every open.
+
+| Panel | Before: worst gap during the opening | After | Before: fully open | After | After: request to first frame |
+|---|---|---|---|---|---|
+| Dashboard | 154 ms | 27 ms | 372 ms | 288 ms | 111 ms |
+| Control panel | 90 ms | 17 ms | 241 ms | 254 ms | 77 ms |
+| Launcher | 95 ms | 17 ms | 249 ms | 280 ms | 103 ms |
+| Process list | 114 ms | 52 ms | 276 ms | 351 ms | 107 ms |
+| Power menu | 53 ms | 17 ms | 199 ms | 238 ms | 62 ms |
+| Clipboard | 71 ms | 17 ms | 217 ms | 255 ms | 77 ms |
+
+17 ms is one frame at 60 Hz: those panels now open without a dropped frame, with all ten frames
+of the motion on screen. "Fully open" is about as long as before, but before most of that time was
+a frozen screen followed by a jump. Stock DMS's control centre reaches its first frame in 82–96 ms
+in the same sandbox, the same range as Coreflame's panels now.
+
+**Changed:**
+
+1. **A panel waits for its first frame before it moves** (`Modules/Coreflame/PanelGate.qml`), as
+   DMS does for its own popouts. The look, durations and easings are unchanged.
+2. **Panels are built 8 s after start and kept** instead of being unloaded a minute after closing.
+   This saves the build on each open (about 80 ms for the dashboard, 170 ms for the process list).
+   Closed panels hold no service refs, so they cost memory, not CPU: idle CPU in the sandbox was
+   the same before and after opening every panel once (3.3 % and 3.2 %, with a backup running), and
+   memory rose by about 60 MB (396 to 459 MB). The control panel's plugin widgets (the network
+   indicator polls every 2 s) are still let go a minute after it closes.
+3. **The process list keeps its tabs** once built and starts sampling only once the panel is fully
+   open, so the first sample no longer refills the list mid-animation.
+
+**Fixed while testing:** the clipboard panel was always empty on DMS 2.1 (its history is now
+split into pinned entries and pages), the dashboard's notification ages no longer moved (the
+service's minute tick was renamed), and the process filter chips wrapped into a column under the
+form fonts.
+
+**Not changed (they would change the look):** the eclipse window animation is 650 ms and shows
+the window only after about 420 ms, against 250 ms for niri's own; Khaslana's panels use a
+slow-start curve and run 15 % longer than the others.
 
 ## Not changed yet
 

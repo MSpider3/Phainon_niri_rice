@@ -18,7 +18,8 @@ PanelWindow {
     required property var targetScreen
     property int strip: 40
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
 
     // DMS 2.1 splits the history into pinned and pages of unpinned entries
@@ -81,12 +82,17 @@ PanelWindow {
     onEntriesChanged: list.currentIndex = Math.max(0, Math.min(list.currentIndex, entries.length - 1))
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: board.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:clipboard"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown && gate.ready ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
         bottom: true

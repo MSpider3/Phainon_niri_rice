@@ -514,18 +514,27 @@ PanelWindow {
             item.toggle();
     }
 
-    // Closed panels give their memory back: checked once a minute while any is loaded. The
-    // launcher stays (it must open instantly), and so does the notepad (unsaved text).
+    // Panels are built once, shortly after start, and kept: building one when it is asked for
+    // took longer than its opening animation, so it popped in late instead of growing (DMS keeps
+    // its popouts the same way). Closed panels hold no service refs, so they cost memory, not CPU.
+    Timer {
+        interval: 8000
+        running: true
+        onTriggered: {
+            for (const l of [dashLoader, controlLoader, clipboardLoader, processLoader, powerLoader, launcherLoader]) {
+                if (!l.active)
+                    l.loading = true;
+            }
+        }
+    }
+
+    // The cinematic player gives its memory back: checked once a minute while it is loaded.
     Timer {
         interval: 60000
         repeat: true
-        running: dashLoader.active || controlLoader.active || clipboardLoader.active || processLoader.active || powerLoader.active || cinemaLoader.active
+        running: cinemaLoader.active
         onTriggered: {
-            for (const l of [dashLoader, controlLoader, clipboardLoader, processLoader, powerLoader]) {
-                if (l.active && l.item && !l.item.shown && !l.item.visible)
-                    l.active = false;
-            }
-            if (cinemaLoader.active && cinemaLoader.item && !cinemaLoader.item.playing && !win.pendingCinematic)
+            if (cinemaLoader.item && !cinemaLoader.item.playing && !win.pendingCinematic)
                 cinemaLoader.active = false;
         }
     }

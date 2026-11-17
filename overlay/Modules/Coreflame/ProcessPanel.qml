@@ -19,8 +19,11 @@ PanelWindow {
     required property var targetScreen
     property int strip: 40
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
+    // Fully open: sampling starts here, so the first sample does not refill the list mid-animation
+    readonly property bool settled: shown && opening >= 0.999
 
     property int currentTab: 0
     property string searchText: ""
@@ -224,16 +227,21 @@ PanelWindow {
     Ref {
         service: DgopService
         modules: ["cpu", "memory", "network", "disk", "system", "gpu"]
-        active: mon.shown
+        active: mon.settled
     }
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: mon.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:monitor"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown && gate.ready ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     anchors {
         top: true
         bottom: true
@@ -416,23 +424,42 @@ PanelWindow {
                         }
 
                         ProcessFilterChips {
-                            Layout.preferredWidth: singleRowWidth
+                            id: chips
+                            // Stock's singleRowWidth is read once; the panel is built ahead of time, before
+                            // the form's font has sized the chips, so follow their widths instead.
+                            Layout.preferredWidth: {
+                                let total = 0;
+                                let n = 0;
+                                for (let i = 0; i < chips.children.length; i++) {
+                                    const w = chips.children[i].width;
+                                    if (w > 0) {
+                                        total += w;
+                                        n++;
+                                    }
+                                }
+                                return total + chips.spacing * Math.max(0, n - 1);
+                            }
                         }
                     }
 
+                    // Each tab is built the first time it shows and kept, so opening again does not
+                    // rebuild the process list. Hidden with the panel, so their refs stop polling.
                     Item {
                         id: views
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
+                        visible: mon.visible
 
                         Loader {
                             id: processesLoader
                             anchors.fill: parent
-                            active: mon.visible
+                            active: false
                             visible: mon.currentTab === 0
+                            readonly property bool wanted: mon.visible && visible
+                            onWantedChanged: if (wanted) active = true
                             sourceComponent: ProcessesView {
-                                active: mon.shown && mon.currentTab === 0
+                                active: mon.settled && mon.currentTab === 0
                                 fullList: true
                                 searchText: mon.searchText
                                 expandedPid: mon.expandedPid
@@ -443,22 +470,28 @@ PanelWindow {
 
                         Loader {
                             anchors.fill: parent
-                            active: mon.visible
+                            active: false
                             visible: mon.currentTab === 1
+                            readonly property bool wanted: mon.visible && visible
+                            onWantedChanged: if (wanted) active = true
                             sourceComponent: PerformanceView {}
                         }
 
                         Loader {
                             anchors.fill: parent
-                            active: mon.visible
+                            active: false
                             visible: mon.currentTab === 2
+                            readonly property bool wanted: mon.visible && visible
+                            onWantedChanged: if (wanted) active = true
                             sourceComponent: DisksView {}
                         }
 
                         Loader {
                             anchors.fill: parent
-                            active: mon.visible
+                            active: false
                             visible: mon.currentTab === 3
+                            readonly property bool wanted: mon.visible && visible
+                            onWantedChanged: if (wanted) active = true
                             sourceComponent: SystemView {}
                         }
                     }

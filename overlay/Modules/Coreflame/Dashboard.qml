@@ -24,7 +24,8 @@ PanelWindow {
             Coreflames.earn("sky");
     }
     property bool shown: false
-    property real opening: shown ? 1 : 0
+    // Grows once its surface is on screen (PanelGate)
+    property real opening: shown && gate.ready ? 1 : 0
     readonly property real reveal: Motion.step(opening)
 
     readonly property MprisPlayer player: MprisController.activePlayer
@@ -78,12 +79,17 @@ PanelWindow {
     }
 
     screen: targetScreen
-    visible: reveal > 0.001
+    visible: shown || reveal > 0.001
+
+    PanelGate {
+        id: gate
+        wanted: dash.shown
+    }
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "coreflame:dashboard"
     WlrLayershell.layer: WlrLayer.Top
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: shown && gate.ready ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     anchors {
         top: true
         bottom: true
@@ -171,6 +177,9 @@ PanelWindow {
 
         Loader {
             id: body
+
+            // The dashboard is kept while closed: hiding the view stops its refs and timers
+            visible: dash.visible
 
             // Views that live in their own files
             readonly property var files: ({
