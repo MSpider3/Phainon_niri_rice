@@ -1,0 +1,44 @@
+#!/bin/sh
+# guard.sh fallback must tell a broken Coreflame shell from a session that is ending.
+# When niri quits (logout, reboot) the shell loses its display and exits 1; the fail-safe used to
+# read that as a Coreflame failure and disarm the rice, so the next login came back as stock DMS.
+#   usage: sh dev/tests/guard_fallback_test.sh
+set -u
+here=$(cd "$(dirname "$0")/../.." && pwd)
+fails=0
+
+# One run of `guard.sh fallback` in a throwaway home with stub commands.
+#   $1 graphical-session.target active? (yes/no)   $2 niri running? (yes/no)
+run() {
+    t=$(mktemp -d)
+    mkdir -p "$t/bin" "$t/cfg/systemd/user/dms.service.d" "$t/cfg/coreflame"
+    : > "$t/cfg/systemd/user/dms.service.d/coreflame.conf"
+    cat > "$t/bin/systemctl" << EOF
+#!/bin/sh
+case "\$*" in
+*"is-active --quiet graphical-session.target"*) [ "$1" = yes ] ;;
+*) exit 0 ;;
+esac
+EOF
+    printf '#!/bin/sh\n[ "%s" = yes ]\n' "$2" > "$t/bin/pgrep"
+    for c in notify-send dms gsettings sleep; do printf '#!/bin/sh\nexit 0\n' > "$t/bin/$c"; done
+    chmod +x "$t/bin/"*
+    PATH="$t/bin:$PATH" XDG_CONFIG_HOME="$t/cfg" XDG_STATE_HOME="$t/state" sh "$here/tools/guard.sh" fallback > /dev/null 2>&1
+    if [ -f "$t/cfg/systemd/user/dms.service.d/coreflame.conf" ]; then echo armed; else echo disarmed; fi
+    rm -rf "$t"
+}
+
+check() {
+    got=$(run "$2" "$3")
+    if [ "$got" = "$4" ]; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1: expected $4, got $got"
+        fails=$((fails + 1))
+    fi
+}
+
+check "niri gone (logout or reboot) keeps the rice armed" yes no armed
+check "session target stopping keeps the rice armed" no yes armed
+check "shell failing in a live session falls back to stock" yes yes disarmed
+exit "$fails"

@@ -175,6 +175,20 @@ EOF
     ;;
 
 fallback)
+    # Run by systemd (no reason given): niri quitting at logout or reboot takes the shell down with
+    # it (exit 1 once the display is gone). That is the session ending, not Coreflame failing, so
+    # the rice stays armed for the next login.
+    if [ -z "${2:-}" ]; then
+        tries=0
+        while [ "$tries" -lt 6 ]; do
+            if ! systemctl --user is-active --quiet graphical-session.target || ! pgrep -u "$(id -u)" -x niri > /dev/null; then
+                say "DMS stopped because the session is ending; Coreflame stays on"
+                exit 0
+            fi
+            tries=$((tries + 1))
+            sleep 0.5
+        done
+    fi
     say "falling back to stock DMS (${2:-DMS failed while the Coreflame interface was on})"
     systemctl --user stop dms.service 2>/dev/null
     rm -f "$dropin"
