@@ -11,6 +11,8 @@ COREFLAME_DIR="${COREFLAME_DIR:-$HOME/.config/quickshell/coreflame}"
 real_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/dms"
 real_state="${XDG_STATE_HOME:-$HOME/.local/state}/dms"
 
+# DMS 2.1 unpacks its built-in interface here with read-only folders
+[ -d "$NEST/run" ] && chmod -R u+w "$NEST/run"
 rm -rf "$NEST/run"
 mkdir -p "$NEST/config/dms/themes" "$NEST/config/dms/plugins" "$NEST/state/dms" "$NEST/cache" "$NEST/shots"
 

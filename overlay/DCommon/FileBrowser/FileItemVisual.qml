@@ -25,6 +25,7 @@ Item {
     property color tint: Style.surfaceText
 
     readonly property real emblemSize: Math.max(FileBrowserMetrics.emblemMinSize, iconSize * FileBrowserMetrics.emblemRatio)
+    readonly property var look: root.isDir && Host.appearance ? Host.appearance.lookup(root.path) : null
     readonly property string imageSource: root.thumbnail !== "" ? root.thumbnail : root.mime === "image/svg+xml" ? root.path : ""
     // Coreflame: folders and pictures drawn per form (see cfFolder / cfPicture); other files keep their icons
     readonly property string cfLook: !Shell.Form.active ? "" : imageSource !== "" ? "picture" : isDir ? "folder" : ""
@@ -37,9 +38,11 @@ Item {
         anchors.fill: parent
         visible: root.cfLook === ""
         iconName: root.iconName
+        iconOverride: root.look?.icon ?? ""
         thumbnail: root.cfLook === "" ? root.imageSource : ""
         size: root.iconSize
         color: root.isDir && !root.selected ? Style.primary : root.tint
+        tint: root.look?.color || "transparent"
     }
 
     Loader {
@@ -182,6 +185,16 @@ Item {
         sourceComponent: Emblem {
             iconName: root.unreadable ? "lock" : "warning"
             iconColor: Style.error
+        }
+    }
+
+    Loader {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        active: (root.look?.emblem ?? "") !== "" && !root.untrusted && !root.unreadable
+        sourceComponent: DSVGIcon {
+            source: Paths.resolveIconPath(root.look?.emblem ?? "")
+            size: root.emblemSize
         }
     }
 }

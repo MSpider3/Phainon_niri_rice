@@ -11,7 +11,7 @@ Item {
     // Coreflame: set by the Settings window's cards; other users of this group stay stock
     property bool formRows: false
     readonly property bool cf: formRows && Form.active
-    property real spacing: cf ? (Form.reaver ? 0 : 8) : Theme.groupedListGap
+    property real spacing: cf ? (Form.reaver ? 0 : 8) : SettingsMetrics.groupGap
     property real customPaddingH: SettingsMetrics.rowPaddingH
     property real customPaddingV: SettingsMetrics.rowPaddingV
     property bool highlighted: false
@@ -123,14 +123,22 @@ Item {
             width: root.width
             height: slot.height
             visible: !slot.transparent
-            topLeftRadius: first ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-            topRightRadius: first ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-            bottomLeftRadius: last ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-            bottomRightRadius: last ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
+            topLeftRadius: first ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+            topRightRadius: first ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+            bottomLeftRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+            bottomRightRadius: last ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
             // Coreflame: the form's row background draws instead of the stock fill
             color: root.cf ? "transparent" : root.highlighted ? Theme.blend(root.slotColor, Theme.primary, SettingsMetrics.highlightBlend) : root.slotColor
-            border.width: root.cf ? 0 : Theme.layerOutlineWidth
+            border.width: root.cf ? 0 : SettingsMetrics.groupEdgeWidth
             border.color: Theme.outlineMedium
+
+            Rectangle {
+                x: SettingsMetrics.rowPaddingH
+                width: parent.width - SettingsMetrics.rowPaddingH * 2
+                height: Theme.dividerWidth
+                visible: !root.cf && SettingsMetrics.continuousGroups && !parent.first
+                color: SettingsMetrics.groupDividerColor
+            }
 
             Loader {
                 anchors.fill: parent
@@ -149,6 +157,16 @@ Item {
                 }
             }
         }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        z: 1
+        radius: Theme.groupedListOuterRadius
+        color: "transparent"
+        border.width: SettingsMetrics.groupFrameWidth
+        border.color: Theme.outlineMedium
+        visible: border.width > 0
     }
 
     Item {

@@ -21,7 +21,8 @@ PanelWindow {
     property real opening: shown ? 1 : 0
     readonly property real reveal: Motion.step(opening)
 
-    readonly property var entries: ClipboardService.clipboardEntries ?? []
+    // DMS 2.1 splits the history into pinned and pages of unpinned entries
+    readonly property var entries: ClipboardService.pinnedEntries.concat(ClipboardService.unpinnedEntries)
     readonly property int visibleRows: 9
     // Sizes from the v3 mockup's clipboard per form
     readonly property real panelWidth: Form.khaslana ? 720 : (Form.reaver ? 740 : 760)
@@ -275,6 +276,11 @@ PanelWindow {
                 model: board.entries
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
+                // The next page of history, three screens before the end (as stock does)
+                onContentYChanged: {
+                    if (ClipboardService.hasMoreUnpinned && contentY + height * 3 >= originY + contentHeight)
+                        ClipboardService.loadMore();
+                }
 
                 delegate: Item {
                     id: row

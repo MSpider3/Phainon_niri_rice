@@ -156,9 +156,6 @@ DCard {
                 font.family: root.bare ? Form.numerals : resolvedFontFamily
                 font.pixelSize: Theme.fontSizeXLarge
                 font.weight: root.bare ? Font.Normal : Theme.fontWeightBold
-                font.features: ({
-                        "tnum": 1
-                    })
                 color: root.bare ? ink.accent : root.accentColor
             }
 
@@ -199,9 +196,6 @@ DCard {
                     font.family: root.bare ? ink.font : resolvedFontFamily
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Theme.fontWeightMedium
-                    font.features: ({
-                            "tnum": 1
-                        })
                     color: root.bare ? (root.weekOffset === 0 ? ink.accent : ink.muted) : (root.weekOffset === 0 ? root.accentColor : root.contentColor)
                     elide: Text.ElideRight
                 }
@@ -473,9 +467,6 @@ DCard {
                         y: root.yFor(modelData * Wellbeing.secondsPerHour) - height / 2
                         text: I18n.tr("%1h", "hours abbreviation, %1 is a number").arg(modelData)
                         font.pixelSize: Theme.fontSizeSmall
-                        font.features: ({
-                                "tnum": 1
-                            })
                         color: root.mutedColor
                     }
                 }

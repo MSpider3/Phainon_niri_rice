@@ -39,7 +39,7 @@ StyledButton {
     }
 
     width: parent?.width ?? 0
-    implicitHeight: Style.menuItemHeight
+    implicitHeight: Style.menuRowHeight
     radius: cf ? (Shell.Form.phainon ? height / 2 : 0) : Style.cornerRadiusS
     color: "transparent"
 
@@ -71,13 +71,13 @@ StyledButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.iconName !== ""
             name: root.iconName
-            size: Style.iconSizeMedium
+            size: Style.menuItemIconSize
             color: root.iconColor
         }
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - (root.iconName !== "" ? Style.iconSizeMedium + parent.spacing : 0) - (root.submenu || root.checked ? Style.iconSizeMedium + Style.spacingM : 0)
+            width: parent.width - (root.iconName !== "" ? Style.menuItemIconSize + parent.spacing : 0) - (root.submenu || root.checked ? Style.menuItemIconSize + Style.spacingM : 0)
             text: root.cf ? ink.tx(root.text) : root.text
             color: root.contentColor
             font.family: root.cf ? ink.font : resolvedFontFamily
@@ -94,7 +94,7 @@ StyledButton {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.submenu || root.checked
         name: root.submenu ? "chevron_right" : "check"
-        size: Style.iconSizeMedium
+        size: Style.menuItemIconSize
         color: root.cf ? root.iconColor : root.submenu ? Style.surfaceVariantText : Style.primary
     }
 }

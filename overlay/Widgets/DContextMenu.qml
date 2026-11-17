@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.Common
 import qs.Services
+import qs.DCommon.Common as DCommon
 import qs.DCommon.Widgets
 import qs.Widgets
 
@@ -21,8 +22,13 @@ Item {
     property string layerNamespace: "dms:context-menu"
     property real menuMargin: Theme.spacingS
     property real minMenuWidth: Theme.fieldDefaultWidth
-    property real itemHeight: Theme.menuItemHeight
+    property real itemHeight: DCommon.Style.menuRowHeight
+    property real menuPadding: Theme.spacingXS
+    property real itemIconSize: DCommon.Style.menuItemIconSize
     property real itemFontSize: Theme.fontSizeSmall
+    property real itemPadding: Theme.spacingM
+    property real itemSpacing: Theme.spacingM
+    property real itemRadius: Theme.cornerRadiusM
     property bool keyboardNavigable: false
     property var transientSurfaceTracker: null
     property var targetScreen: null
@@ -56,9 +62,9 @@ Item {
         return longest;
     }
     readonly property bool hasTrailingIcons: menuItems.some(menuItem => !!menuItem.trailingIcon)
-    readonly property real naturalMenuWidth: customContent ? Math.max(minMenuWidth, customContentWidth) : Math.max(minMenuWidth, menuTextMetrics.width + Theme.iconSize + Theme.spacingS * 5 + (hasTrailingIcons ? Theme.iconSizeMedium + Theme.spacingS : 0))
+    readonly property real naturalMenuWidth: customContent ? Math.max(minMenuWidth, customContentWidth) : Math.max(minMenuWidth, menuTextMetrics.width + Theme.iconSize + menuPadding * 2 + itemPadding * 2 + itemSpacing + (hasTrailingIcons ? itemIconSize + itemSpacing : 0))
     readonly property real effectiveMenuWidth: Math.max(0, Math.min(maxMenuWidth, naturalMenuWidth))
-    readonly property real naturalMenuHeight: headerHeight + (customContent ? customContentLoader.implicitHeight : menuItemsHeight()) + Theme.spacingS * 2
+    readonly property real naturalMenuHeight: headerHeight + (customContent ? customContentLoader.implicitHeight : menuItemsHeight()) + menuPadding * 2
     readonly property real effectiveMenuHeight: Math.min(maxMenuHeight, naturalMenuHeight)
     readonly property bool menuScrolls: naturalMenuHeight > effectiveMenuHeight + 0.5
     readonly property int visibleItemCount: menuItems.filter(menuItem => isSelectable(menuItem)).length
@@ -385,7 +391,7 @@ Item {
                 DFlickable {
                     id: menuFlickable
                     anchors.fill: parent
-                    anchors.margins: Theme.spacingS
+                    anchors.margins: root.menuPadding
                     clip: true
                     contentWidth: width
                     contentHeight: menuColumn.implicitHeight
@@ -465,12 +471,13 @@ Item {
                                             return root.cfPlate ? ink.danger : Theme.error;
                                         if (root.cfPlate)
                                             return lit ? ink.selText : ink.text;
-                                        return selected ? Theme.onSelectedContainer : Theme.onSurface;
+                                        return selected ? Theme.onTertiaryContainer : Theme.onSurface;
                                     }
-                                    readonly property color iconColor: !root.cfPlate || !itemEnabled || destructive ? contentColor : (lit ? ink.selIcon : ink.icon)
+                                    readonly property color iconColor: !root.cfPlate ? (itemEnabled && !destructive && !selected ? Theme.onSurfaceVariant : contentColor) : !itemEnabled || destructive ? contentColor : (lit ? ink.selIcon : ink.icon)
                                     visible: !menuItemDelegate.isSeparator && !menuItemDelegate.isComponent
                                     anchors.fill: parent
-                                    radius: root.cfPlate ? (Form.phainon ? height / 2 : 0) : Theme.cornerRadiusS
+                                    anchors.leftMargin: menuItemDelegate.modelData?.indent ?? 0
+                                    radius: root.cfPlate ? (Form.phainon ? height / 2 : 0) : root.itemRadius
                                     color: {
                                         if (root.cfPlate)
                                             return "transparent";
@@ -478,7 +485,7 @@ Item {
                                             return "transparent";
                                         if (destructive)
                                             return selected ? Theme.errorSelected : itemMouseArea.containsMouse ? Theme.errorHover : "transparent";
-                                        return selected ? Theme.selectedContainer : itemMouseArea.pressed ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : "transparent";
+                                        return selected ? Theme.tertiaryContainer : itemMouseArea.pressed ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerPressed) : itemMouseArea.containsMouse ? Theme.withAlpha(Theme.onSurface, Theme.stateLayerHover) : "transparent";
                                     }
 
                                     CfPick {
@@ -488,15 +495,15 @@ Item {
 
                                     Row {
                                         anchors.left: parent.left
-                                        anchors.leftMargin: Theme.spacingS
+                                        anchors.leftMargin: root.itemPadding
                                         anchors.right: parent.right
-                                        anchors.rightMargin: Theme.spacingS
+                                        anchors.rightMargin: root.itemPadding
                                         anchors.verticalCenter: parent.verticalCenter
-                                        spacing: Theme.spacingS
+                                        spacing: root.itemSpacing
 
                                         DIcon {
                                             name: menuItemDelegate.modelData?.icon ?? ""
-                                            size: Theme.iconSizeMedium
+                                            size: root.itemIconSize
                                             color: menuRow.iconColor
                                             anchors.verticalCenter: parent.verticalCenter
                                         }
@@ -509,7 +516,7 @@ Item {
                                             font.weight: root.cfPlate && Form.reaver ? Font.Medium : Theme.fontWeight
                                             anchors.verticalCenter: parent.verticalCenter
                                             elide: Text.ElideRight
-                                            width: parent.width - (Theme.iconSizeMedium + Theme.spacingS) * (trailingIcon.visible ? 2 : 1)
+                                            width: parent.width - (root.itemIconSize + root.itemSpacing) * (trailingIcon.visible ? 2 : 1)
                                         }
                                     }
 
@@ -517,10 +524,10 @@ Item {
                                         id: trailingIcon
                                         visible: name !== ""
                                         name: menuItemDelegate.modelData?.trailingIcon ?? ""
-                                        size: Theme.iconSizeMedium
+                                        size: root.itemIconSize
                                         color: menuRow.iconColor
                                         anchors.right: parent.right
-                                        anchors.rightMargin: Theme.spacingS
+                                        anchors.rightMargin: root.itemPadding
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
 

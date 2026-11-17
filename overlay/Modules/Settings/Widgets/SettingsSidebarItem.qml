@@ -38,12 +38,16 @@ Rectangle {
     }
 
     readonly property var accentPair: Theme.accent(accent)
-    readonly property color badgeColor: accentPair?.container ?? Theme.withAlpha(Theme.primary, Theme.tonalTintAlpha)
-    readonly property color glyphColor: accentPair?.onContainer ?? Theme.primary
+    readonly property color badgeColor: SettingsMetrics.navIconBadges ? accentPair?.container ?? Theme.withAlpha(Theme.primary, Theme.tonalTintAlpha) : "transparent"
+    readonly property color glyphColor: {
+        if (SettingsMetrics.navIconBadges)
+            return accentPair?.onContainer ?? Theme.primary;
+        return active ? Theme.onSelectedContainer : Theme.primary;
+    }
     property bool isFirstInGroup: true
     property bool isLastInGroup: true
-    property real topRadius: cf ? (Form.phainon ? height / 2 : 0) : active || isFirstInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-    property real bottomRadius: cf ? topRadius : active || isLastInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
+    property real topRadius: cf ? (Form.phainon ? height / 2 : 0) : (active && Theme.shapeMorph) || isFirstInGroup ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+    property real bottomRadius: cf ? topRadius : (active && Theme.shapeMorph) || isLastInGroup ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
 
     Behavior on topRadius {
         enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
@@ -70,8 +74,16 @@ Rectangle {
     bottomLeftRadius: bottomRadius
     bottomRightRadius: bottomRadius
     color: cf ? (active && Form.reaver ? "#2E2650" : "transparent") : active ? SettingsMetrics.selectedRowColor : SettingsMetrics.sidebarRowColor
-    border.width: cf ? (active && !Form.khaslana ? 1 : 0) : Theme.layerOutlineWidth
+    border.width: cf ? (active && !Form.khaslana ? 1 : 0) : SettingsMetrics.groupEdgeWidth
     border.color: cf ? (Form.phainon ? "#A87A22" : "#B9A8FF") : Theme.outlineMedium
+
+    Rectangle {
+        x: Theme.spacingL
+        width: parent.width - Theme.spacingL * 2
+        height: Theme.dividerWidth
+        visible: SettingsMetrics.continuousGroups && !root.isFirstInGroup && !root.active
+        color: SettingsMetrics.groupDividerColor
+    }
 
     Behavior on color {
         enabled: Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None

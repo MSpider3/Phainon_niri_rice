@@ -2,14 +2,14 @@
 
 This guide takes you from a working niri + DankMaterialShell desktop to the full rice: the shell, the three forms, icons, cursors, terminal looks, and (optionally) the boot splash.
 
-> Built and tested on one laptop (Fedora 44, niri, a single 1080p screen, DMS 2.0). It should work on similar setups, but treat it as something to try, not a polished release. Every step can be undone; see [Going back](#going-back).
+> Built and tested on one laptop (Fedora 45, niri, a single 1080p screen, DMS 2.1). It should work on similar setups, but treat it as something to try, not a polished release. Every step can be undone; see [Going back](#going-back).
 
 ## 1. What you need first
 
 | Needed | Why |
 |---|---|
 | **niri** | the compositor |
-| **DankMaterialShell 2.0**, running as the `dms` systemd user service (the normal DMS install) | the rice is a new face for the DMS 2.0 interface; other DMS versions may not load it |
+| **DankMaterialShell 2.1**, running as the `dms` systemd user service (the normal DMS install) | the rice is a new face for the DMS 2.1 interface; other DMS versions may not load it |
 | `git`, `rsync`, `python3`, `curl`, `tar` | used by the scripts |
 | PipeWire (`pw-play`) | the form-change sounds |
 
@@ -162,7 +162,7 @@ git pull
 sh install.sh update
 ```
 
-`update` refreshes the fonts, theme and plugin, assembles the shell from `vendor/` (the stock DMS 2.0 interface) plus `overlay/` (everything the rice changes) into the live folder, and restarts DMS. `sh install.sh build` does only the assembling. It keeps whichever shell is armed: if the fail-safe has put stock DMS back (`sh coreflame.sh status` says so), run `sh coreflame.sh on` to turn the rice back on.
+`update` refreshes the fonts, theme and plugin, assembles the shell from `vendor/` (the stock DMS 2.1 interface) plus `overlay/` (everything the rice changes) into the live folder, and restarts DMS. `sh install.sh build` does only the assembling. It keeps whichever shell is armed: if the fail-safe has put stock DMS back (`sh coreflame.sh status` says so), run `sh coreflame.sh on` to turn the rice back on.
 
 If you tinker with `overlay/`, try changes in a sandboxed copy first; it opens in its own window and doesn't touch your session:
 
@@ -203,7 +203,7 @@ Any of these returns you to stock DMS with the theme, wallpaper cycling, icons, 
 | `install.sh` | install (start here), `update`, and `build` (assemble the shell from `vendor/` + `overlay/`) |
 | `coreflame.sh` | `on`, `off`, `status`, `apps`, `selftest` |
 | `overlay/` | everything the rice adds or changes in the DMS interface |
-| `vendor/dms-2.0.0/` | untouched stock DMS interface it builds on |
+| `vendor/dms-2.1.2/` | untouched stock DMS interface it builds on |
 | `dms-config/` | the Coreflame theme and form-switch plugin |
 | `tools/icons.sh` | icon, folder, cursor and GTK theme packs |
 | `tools/guard.sh` | the safety net (installed to `~/.config/coreflame/`) |

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import qs.DCommon.Common
+import "../Common/FocusNavigation.js" as FocusNavigation
 import qs.Common as Shell
 import qs.Widgets as Cf
 
@@ -45,7 +46,7 @@ FocusScope {
 
     implicitWidth: maximumWidth
     implicitHeight: bodyTop + scrollBody.implicitHeight + actionFlow.implicitHeight + padding + (actionFlow.implicitHeight > 0 ? actionSpacing : 0)
-    focus: true
+    focus: embedded || opened
     Accessible.role: Accessible.Dialog
     Accessible.name: title
     Accessible.description: supportingText
@@ -90,13 +91,40 @@ FocusScope {
     }
 
     readonly property Item windowActiveFocusItem: root.Window.window?.activeFocusItem ?? null
-    onWindowActiveFocusItemChanged: revealFocus()
+    onWindowActiveFocusItemChanged: {
+        revealFocus();
+        if (!overlayOpen)
+            return;
+        if (FocusNavigation.keepsFocus(root, windowActiveFocusItem))
+            lastFocused = windowActiveFocusItem;
+        else
+            Qt.callLater(reclaimFocus);
+    }
+
+    // An overlay shares its window with the app and a FocusScope doesn't fence Tab, so focus would walk out behind
+    // the scrim, where Escape no longer reaches the dialog. Past either end it wraps instead.
+    readonly property bool overlayOpen: !embedded && opened
+    property real overlayOpenedAt: 0
+    property Item lastFocused: null
+    onOverlayOpenChanged: {
+        overlayOpenedAt = overlayOpen ? Date.now() : 0;
+        lastFocused = null;
+    }
+
+    function reclaimFocus() {
+        const item = windowActiveFocusItem;
+        if (!overlayOpen || !item || FocusNavigation.keepsFocus(root, item))
+            return;
+        const stops = FocusNavigation.tabStops(surface);
+        const target = lastFocused === stops[0] ? stops[stops.length - 1] : stops[0];
+        (target ?? root).forceActiveFocus(Qt.TabFocusReason);
+    }
 
     data: [
         Rectangle {
             anchors.fill: parent
             visible: !root.embedded && (root.opened || opacity > 0)
-            color: Style.scrimColor
+            color: Style.backdropColor
             opacity: root.opened ? Style.scrimAlpha : 0
 
             MouseArea {
@@ -265,7 +293,7 @@ FocusScope {
                                 "key": i === shown.length - 1 ? "↵" : (i === 0 ? "esc" : ""),
                                 "text": item.text,
                                 "enabled": item.enabled,
-                                "danger": item.backgroundColor !== undefined && Qt.colorEqual(item.backgroundColor, Style.error),
+                                "danger": item.danger === true || (item.backgroundColor !== undefined && Qt.colorEqual(item.backgroundColor, Style.error)),
                                 "act": () => {
                                     if (item.enabled)
                                         item.clicked();

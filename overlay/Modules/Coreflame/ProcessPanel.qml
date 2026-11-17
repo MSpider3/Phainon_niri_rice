@@ -433,6 +433,7 @@ PanelWindow {
                             visible: mon.currentTab === 0
                             sourceComponent: ProcessesView {
                                 active: mon.shown && mon.currentTab === 0
+                                fullList: true
                                 searchText: mon.searchText
                                 expandedPid: mon.expandedPid
                                 contextMenu: contextMenu
@@ -485,8 +486,6 @@ PanelWindow {
         ProcessContextMenu {
             id: contextMenu
             parentFocusItem: scope
-            // Stock fills it with the user's foreground-layer alpha (0.18 here); over the rows that is unreadable.
-            Component.onCompleted: contentItem.color = Qt.binding(() => Theme.surfaceContainer)
         }
     }
 }

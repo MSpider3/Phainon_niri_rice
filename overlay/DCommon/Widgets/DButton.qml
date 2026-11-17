@@ -13,9 +13,32 @@ StyledButton {
     property bool wrapText: false
     property string iconName: ""
     property int iconSize: root.buttonHeight <= Style.buttonHeightS ? Style.iconSizeMedium : Style.iconSize
-    property color backgroundColor: Style.buttonBg
-    property color textColor: Style.buttonText
+    property string variant: "filled"
+    property bool danger: false
+    readonly property bool hasContainer: variant === "filled" || variant === "tonal"
+    property color backgroundColor: {
+        switch (variant) {
+        case "tonal":
+            return danger ? Style.errorContainer : Style.secondaryContainer;
+        case "outlined":
+        case "text":
+            return "transparent";
+        }
+        return danger ? Style.error : Style.buttonBg;
+    }
+    property color textColor: {
+        switch (variant) {
+        case "tonal":
+            return danger ? Style.onErrorContainer : Style.onSecondaryContainer;
+        case "outlined":
+        case "text":
+            return danger ? Style.error : Style.primary;
+        }
+        return danger ? Style.onError : Style.buttonText;
+    }
+    property color focusRingColor: Style.focusRingColor
     property int buttonHeight: Style.buttonHeightS
+    readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : Style.fontSizeMedium
     horizontalPadding: {
         if (buttonHeight <= Style.buttonHeightXS)
             return Style.spacingM;
@@ -41,7 +64,7 @@ StyledButton {
     // Coreflame: Phainon rimmed paper pills (filled lapis for the main action), Khaslana cut plates
     // (blood red for the main action), Reaver plain words. The main action is the one on the accent colour.
     readonly property bool cf: Shell.Form.active
-    readonly property bool cfDanger: Qt.colorEqual(backgroundColor, Style.error)
+    readonly property bool cfDanger: danger || Qt.colorEqual(backgroundColor, Style.error)
     readonly property bool cfMain: cfDanger || Qt.colorEqual(backgroundColor, Style.buttonBg) || Qt.colorEqual(backgroundColor, Style.primary)
     readonly property color cfText: {
         if (Shell.Form.phainon)
@@ -66,10 +89,10 @@ StyledButton {
         return enabled ? c : Style.withAlpha(c, 0.4);
     }
     readonly property bool cfCut: Shell.Form.shape === "cut"
-    readonly property color cfFill: cf ? cfDim(cfBack) : enabled ? backgroundColor : Style.onSurface_12
+    readonly property color cfFill: cf ? cfDim(cfBack) : enabled || !hasContainer ? backgroundColor : Style.onSurface_10
     color: cfCut ? "transparent" : cfFill
-    border.width: cf && Shell.Form.phainon ? 1 : 0
-    border.color: cfDim(cfRim)
+    border.width: cf ? (Shell.Form.phainon ? 1 : 0) : variant === "outlined" ? Style.outlineWidth : 0
+    border.color: cf ? cfDim(cfRim) : enabled ? Style.outlineVariant : Style.onSurface_12
 
     Shape {
         id: cfPlate
@@ -118,6 +141,7 @@ StyledButton {
 
     FocusRing {
         visible: root.visualFocus
+        border.color: root.focusRingColor
         radius: Math.max(0, parent.radius + Style.focusRingOffset)
     }
 
@@ -157,7 +181,7 @@ StyledButton {
         visible: false
         sourceComponent: StyledText {
             text: root.reserveText
-            font.pixelSize: Style.fontSizeMedium
+            font.pixelSize: root.labelSize
             font.weight: Style.fontWeightMedium
             wrapMode: Text.NoWrap
         }
@@ -206,7 +230,7 @@ StyledButton {
             wrapMode: root.wrapText ? Text.WrapAtWordBoundaryOrAnywhere : Text.NoWrap
             elide: root.wrapText ? Text.ElideNone : Text.ElideRight
             text: root.cf && Shell.Form.reaver ? root.text.toLowerCase() : root.text
-            font.pixelSize: !root.cf ? Style.fontSizeMedium : (Shell.Form.khaslana ? 13 : 14)
+            font.pixelSize: !root.cf ? root.labelSize : (Shell.Form.khaslana ? 13 : 14)
             font.weight: !root.cf ? Style.fontWeightMedium : (Shell.Form.phainon ? Font.Normal : (Shell.Form.khaslana || root.cfMain ? Font.DemiBold : Font.Medium))
             font.family: !root.cf ? resolvedFontFamily : (Shell.Form.phainon ? "Marcellus" : (Shell.Form.khaslana ? "Cinzel" : "Chakra Petch"))
             font.capitalization: root.cf && Shell.Form.khaslana ? Font.AllUppercase : Font.MixedCase

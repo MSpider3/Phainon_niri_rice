@@ -15,10 +15,14 @@ DashSheet {
     id: view
 
     readonly property var threads: Threads.merge(NotificationService.groupedNotifications, NotificationService.historyList)
-    // The ages ("2m") move with the service's own minute tick
+    // The ages ("2m") move with the service's minute tick, which runs while a Ref is held
     readonly property real now: {
-        NotificationService.timeUpdateTick;
+        NotificationService.relativeTimeNow;
         return Date.now();
+    }
+    Ref {
+        service: NotificationService
+        active: view.visible
     }
     readonly property int gap: kh ? 5 : (ph ? 12 : 14)
     readonly property int footH: ph ? 34 : (kh ? 46 : 64)

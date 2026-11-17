@@ -43,8 +43,10 @@ T.Control {
     property real paddingV: SettingsMetrics.rowPaddingV
     property color rowColor: SettingsMetrics.rowColor
     property bool active: false
-    readonly property color contentColor: active ? Theme.onSelectedContainer : !cf ? Theme.surfaceText : (Form.phainon ? "#1E2752" : (Form.khaslana ? "#F3E6CC" : "#E9E7F2"))
-    readonly property color supportingContentColor: active ? Theme.onSelectedContainer : !cf ? Theme.surfaceVariantText : (Form.phainon ? "#4A5484" : (Form.khaslana ? "#C9B89E" : "#A8A4BC"))
+    property color selectedRowColor: Theme.selectedContainer
+    property color selectedContentColor: Theme.onSelectedContainer
+    readonly property color contentColor: active ? selectedContentColor : !cf ? Theme.surfaceText : (Form.phainon ? "#1E2752" : (Form.khaslana ? "#F3E6CC" : "#E9E7F2"))
+    readonly property color supportingContentColor: active ? selectedContentColor : !cf ? Theme.surfaceVariantText : (Form.phainon ? "#4A5484" : (Form.khaslana ? "#C9B89E" : "#A8A4BC"))
     property color iconColor: active ? Theme.accentOnSelectedContainer : Theme.primary
     property color titleColor: contentColor
 
@@ -62,11 +64,13 @@ T.Control {
     readonly property bool hasText: title !== "" || subtitle !== ""
     readonly property bool isHighlighted: settingKey !== "" && SettingsSearchService.highlightSection === settingKey
     property bool highlighted: isHighlighted
+    property bool inGroup: (groupItem.parent?.isSettingsGroupHost ?? false) || (groupItem.parent?.parent?.isSettingsGroupHost ?? false)
     readonly property bool isFirstInGroup: _edge(true)
     readonly property bool isLastInGroup: _edge(false)
-    property real topRadius: cf ? (Form.phainon ? 16 : 0) : isFirstInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-    property real bottomRadius: cf ? (Form.phainon ? 16 : 0) : isLastInGroup ? Theme.groupedListOuterRadius : Theme.groupedListInnerRadius
-    property real minHeight: subtitle !== "" ? Theme.listItemTwoLineHeight : Theme.listItemHeight
+    property bool dividerBefore: inGroup && !isFirstInGroup
+    property real topRadius: cf ? (Form.phainon ? 16 : 0) : isFirstInGroup ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+    property real bottomRadius: cf ? (Form.phainon ? 16 : 0) : isLastInGroup ? Theme.groupedListOuterRadius : SettingsMetrics.groupInnerRadius
+    property real minHeight: subtitle !== "" ? SettingsMetrics.rowMinHeightTwoLine : SettingsMetrics.rowMinHeight
     // Keyboard focus on the row or any control inside it tints the row, so navigation reads without a focus ring
     readonly property Item activeItem: Window.activeFocusItem
     readonly property bool focusWithin: (activeItem?.visualFocus ?? false) && _contains(activeItem)
@@ -158,9 +162,17 @@ T.Control {
     Rectangle {
         anchors.fill: parent
         visible: root.paintBackground && !root.cf
-        color: root.active ? Theme.selectedContainer : root.highlighted ? Theme.blend(root.rowColor, Theme.primary, SettingsMetrics.highlightBlend) : root.rowColor
-        border.width: Theme.layerOutlineWidth
+        color: root.active ? root.selectedRowColor : root.highlighted ? Theme.blend(root.rowColor, Theme.primary, SettingsMetrics.highlightBlend) : root.rowColor
+        border.width: root.inGroup ? SettingsMetrics.groupEdgeWidth : Theme.layerOutlineWidth
         border.color: Theme.outlineMedium
+
+        Rectangle {
+            x: root.paddingH
+            width: parent.width - root.paddingH * 2
+            height: Theme.dividerWidth
+            visible: SettingsMetrics.continuousGroups && root.dividerBefore
+            color: SettingsMetrics.groupDividerColor
+        }
         topLeftRadius: root.topRadius
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius
@@ -170,7 +182,7 @@ T.Control {
     Rectangle {
         anchors.fill: parent
         visible: !root.paintBackground && (root.active || root.highlighted)
-        color: root.active ? Theme.selectedContainer : SettingsMetrics.rowHighlightColor
+        color: root.active ? root.selectedRowColor : SettingsMetrics.rowHighlightColor
         topLeftRadius: root.topRadius
         topRightRadius: root.topRadius
         bottomLeftRadius: root.bottomRadius

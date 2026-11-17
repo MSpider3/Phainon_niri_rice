@@ -10,7 +10,7 @@ Column {
     property string confirmMessage: ""
     property string confirmButtonText: I18n.tr("Confirm")
     property string cancelButtonText: I18n.tr("Cancel")
-    property color confirmButtonColor: Style.primary
+    property bool danger: false
     property string reviewUrl: ""
     property int selectedButton: 0
     property bool keyboardNavigation: false
@@ -18,7 +18,6 @@ Column {
     // Coreflame: "Law · Confirm" over the caller's own title, the answers right-aligned, a risky
     // answer in the form's red, and the Flame Reaver's answers as words with keys.
     readonly property bool cf: Shell.Form.active
-    readonly property bool cfRisky: confirmButtonColor === Style.error
 
     signal buttonActivated(int button)
     signal cancelled
@@ -114,8 +113,7 @@ Column {
         iconName: "open_in_new"
         maximumWidth: root.width
         wrapText: true
-        backgroundColor: Style.secondaryContainer
-        textColor: Style.onSecondaryContainer
+        variant: "tonal"
         onClicked: Qt.openUrlExternally(root.reviewUrl)
     }
 
@@ -139,8 +137,7 @@ Column {
                 maximumWidth: root.cf ? root.width / 2 : width
                 wrapText: true
                 text: root.cancelButtonText
-                backgroundColor: Style.secondaryContainer
-                textColor: Style.onSecondaryContainer
+                variant: "tonal"
                 onActiveFocusChanged: {
                     if (activeFocus)
                         root.selectedButton = 0;
@@ -156,8 +153,8 @@ Column {
                 maximumWidth: root.cf ? root.width / 2 : width
                 wrapText: true
                 text: root.confirmButtonText
-                backgroundColor: root.cf && root.cfRisky ? (Shell.Form.khaslana ? "#C2252F" : "#A3343A") : root.confirmButtonColor === Style.error ? Style.errorContainer : root.confirmButtonColor
-                textColor: root.cf && root.cfRisky ? (Shell.Form.khaslana ? "#F5D27A" : "#F7F3E8") : root.confirmButtonColor === Style.error ? Style.onErrorContainer : Style.onPrimary
+                variant: root.danger ? "tonal" : "filled"
+                danger: root.danger
                 onActiveFocusChanged: {
                     if (activeFocus)
                         root.selectedButton = 1;
@@ -182,7 +179,7 @@ Column {
                 {
                     "key": root.selectedButton === 1 ? "↵" : "→",
                     "text": root.confirmButtonText,
-                    "danger": root.cfRisky,
+                    "danger": root.danger,
                     "selected": root.keyboardNavigation && root.selectedButton === 1,
                     "act": () => root.buttonActivated(1)
                 }
