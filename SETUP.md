@@ -102,9 +102,10 @@ dms ipc call formschedule status
 
 These follow the form by themselves once set up.
 
-- **kitty:** DMS writes the colours to `~/.config/kitty/dank-theme.conf`. Make sure your `kitty.conf` has:
+- **kitty:** DMS writes its colours to `~/.config/kitty/dank-theme.conf`, and over those the shell links `~/.config/kitty/coreflame-form.conf` to the form's own palette (`overlay/assets/coreflame/kitty/`) and has kitty reload. The forms' own terminal colours from DMS include a few that are hard to read (Khaslana's magenta is a dark brown, its bright black a near-black grey), so these palettes are built by `tools/readable-forms.py` from each form's colours, with every colour that carries text at least 4.5:1 against the background (the foreground 7:1), in light Phainon as in the dark forms. `coreflame.sh apps` adds the second line to the end of your `kitty.conf`; leaving the rice removes the link and kitty goes back to DMS's colours. Your `kitty.conf` needs:
   ```
   include dank-theme.conf
+  include coreflame-form.conf
   ```
 - **Fastfetch:** nothing to do. On every form change the shell points `~/.config/fastfetch/config.jsonc` at that form's layout and picture. Your own config was saved to `~/.config/coreflame/fastfetch-config.jsonc.before` and comes back when you leave the rice.
 - **btop:** pick the theme named `coreflame` (`color_theme = "coreflame"` in `~/.config/btop/btop.conf`; `install.sh` sets this if you had no btop config).
@@ -127,17 +128,27 @@ GTK apps: new windows open in the current form's colours and style. While a form
 | App | What DMS writes | What to do once |
 |---|---|---|
 | Zed | `~/.config/zed/themes/dank-zed-theme.json` | pick the theme **DankShell Light** or **DankShell Dark** |
-| Vesktop, Vencord, Equibop | `themes/dank-discord.css` in the app's config folder | turn that theme on in the app's Themes settings |
-| KDE / Qt apps | `~/.local/share/color-schemes/DankMatugen.colors`, `qt5ct`/`qt6ct` `colors/matugen.conf` | pick **DankMatugen** (KDE colours, or qt5ct / qt6ct) |
+| Vesktop, Vencord, Equibop | `themes/dank-discord.css` in the app's config folder (for Vesktop from Flathub, the one inside its sandbox, from Coreflame's copy of the template) | Vesktop from Flathub: nothing, `coreflame.sh apps` turns the theme on; the others: turn it on in the app's Themes settings |
+| Qt apps (VLC, KDE Connect, Kdenlive, Picard, DB Browser for SQLite) | `~/.config/qt6ct/colors/matugen.conf`; `coreflame.sh apps` points `qt6ct.conf` at it (your other qt6ct settings stay) and sets `QT_QPA_PLATFORMTHEME=qt6ct` in `~/.config/environment.d/90-coreflame-qt.conf` | needs `qt6ct` (the root step below); log out and back in once. Kdenlive has its own Settings → Colour Theme: pick **DankMatugen** there |
+| Brave, Chrome (and Brave's web apps) | the form's main colour, as the browsers' `BrowserThemeColor` policy; the browser builds its whole palette from it, and open browsers reread it at once | the root step below; set Settings → Appearance → Mode to **Device** so Phainon turns them light. The settings page then says the browser is "managed": that is this policy |
+| Flatpak GTK apps (Easy Effects, Flatseal, Celluloid, Bottles...) | nothing new: `coreflame.sh apps` lets flatpaks read `~/.config/gtk-3.0`, `gtk-4.0` and the form stylesheets (read-only, `flatpak override --user`) | reopen them |
+| Ptyxis | the form's palette, from the same generator as kitty's, as the palette **Coreflame** | nothing; `coreflame.sh apps` selects it (your palette is put back by `off`) |
+| GNOME Text Editor, gedit | the form's light and dark colour schemes, with every syntax colour at least 4.5:1 (`tools/readable-forms.py`) | nothing; `coreflame.sh apps` selects **Coreflame** (yours is put back by `off`). Reopen the editor after a form change |
 | Alacritty | `~/.config/alacritty/dank-theme.toml` | `import = ["dank-theme.toml"]` under `[general]` |
 | foot | `~/.config/foot/dank-colors.ini` | `include=~/.config/foot/dank-colors.ini` |
 | Ghostty | `~/.config/ghostty/themes/dankcolors` | `theme = dankcolors` |
 | WezTerm | `~/.config/wezterm/colors/dank-theme.toml` | `config.color_scheme = "dank-theme"` |
 | Firefox, Zen | `~/.config/dms/firefox.css`, `zen.css` | `@import` it from your profile's `userChrome.css` (or use Pywalfox, which DMS updates itself) |
 | Neovim | `~/.config/nvim/colors/dms.lua` | `:colorscheme dms` |
-| dgop, fcitx5, Emacs, VS Code | their own theme files | nothing, or pick the `dms` / `dank` theme in the app |
+| dgop, fcitx5, Emacs | their own theme files | nothing, or pick the `dms` / `dank` theme in the app |
+| VS Code, Antigravity | DMS's theme extension (`coreflame.sh apps` installs it in both); a second profile with its own `--extensions-dir` (Antigravity's Account 2) gets the same files from Coreflame's templates | pick **Dynamic Base16 DankShell** (Ctrl+K Ctrl+T) in each |
+| mpv (uosc) | `~/.config/mpv/coreflame-colors.conf`, included from `mpv.conf` | nothing; it replaces the `color=` line of `uosc.conf` |
+| Obsidian | `.obsidian/themes/Coreflame/` in every vault Obsidian knows | Settings → Appearance → Themes → **Coreflame** |
+| Telegram | `~/.config/coreflame/telegram/coreflame.tdesktop-palette` | Settings → Chat Settings → ⋮ → Choose from file, and pick it again after a form change (Telegram copies a theme in, so it does not follow by itself) |
 
-Only apps found on your machine get turned on; anything you install later is picked up by running `sh coreflame.sh apps` again.
+**One root step** (Brave/Chrome, Qt apps, Vesktop): `sudo sh tools/system-setup.sh`, then `sh coreflame.sh apps` as yourself. It installs `qt6ct` and Vesktop (Flathub), and `/usr/local/sbin/coreflame-browser-theme` with a sudo rule that lets your user run only that, without a password. The helper takes nothing but one `#RRGGBB` colour, so the rule cannot set any other browser policy. `sudo sh tools/system-setup.sh remove` takes the helper and the rule out again.
+
+Only apps found on your machine get turned on; anything you install later is picked up by running `sh coreflame.sh apps` again. mpv, Obsidian and Telegram have no DMS template, so their templates (`dms-config/matugen/`) go into matugen's user config, `~/.config/matugen/config.toml`, between `# >>> coreflame` and `# <<< coreflame`; the rest of that file is yours. `sh coreflame.sh off` leaves them there, and they then follow stock DMS's colours; it removes the browser colour policy, the Ptyxis and editor links, and puts back the Ptyxis palette and editor schemes you had. The flatpak access and qt6ct stay (they work the same with stock DMS). Telegram's template is generated from Telegram's own colour list by `tools/telegram-palette.py`.
 
 GTK, kitty and niri are left as they are: the steps above already cover them.
 

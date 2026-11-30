@@ -98,5 +98,15 @@ PluginComponent {
         function off(): string {
             return root.restore();
         }
+
+        // Rewrites every app's colours now, even though the form did not change: DMS skips a run
+        // whose inputs it has applied before, and new user templates are not among those inputs.
+        function refresh(): string {
+            if (!root.active)
+                return "off";
+            CacheData.set("matugenAppliedKey", "");
+            Theme.generateSystemThemesFromCurrentTheme();
+            return root.form;
+        }
     }
 }

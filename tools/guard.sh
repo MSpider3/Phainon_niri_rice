@@ -71,6 +71,22 @@ gtk-on)
 gtk-off)
     # The Starship cycle tag belongs to the forms; without the file it simply stops showing.
     rm -f "$state/prompt"
+    # kitty: without the form's file it goes back to DMS's colours.
+    rm -f "$home_cfg/kitty/coreflame-form.conf" && pkill -USR1 -x kitty 2> /dev/null || true
+    # Ptyxis, the text editors: the palette and schemes you had before `coreflame.sh apps`.
+    data="${XDG_DATA_HOME:-$HOME/.local/share}"
+    rm -f "$data/org.gnome.Ptyxis/palettes/Coreflame.palette"
+    for d in gtksourceview-5 libgedit-gtksourceview-300; do
+        rm -f "$data/$d/styles/coreflame-light.xml" "$data/$d/styles/coreflame-dark.xml"
+    done
+    if [ -f "$state/gsettings.before" ]; then
+        while IFS='	' read -r schema key value; do
+            gsettings set "$schema" "$key" "$value" 2> /dev/null
+        done < "$state/gsettings.before"
+        rm -f "$state/gsettings.before"
+    fi
+    # Brave and Chrome: their own theme again.
+    sh "$0" browser off
     # Fastfetch: put your own config back in place of the form's.
     if [ -L "$home_cfg/fastfetch/config.jsonc" ] && [ -f "$state/fastfetch-config.jsonc.before" ]; then
         rm -f "$home_cfg/fastfetch/config.jsonc" && cp "$state/fastfetch-config.jsonc.before" "$home_cfg/fastfetch/config.jsonc"
@@ -85,6 +101,48 @@ gtk-off)
         fi
         rm -f "$dir/coreflame-form.css"
     done
+    ;;
+
+# Run by the shell on each form change (and by `coreflame.sh apps`): Ptyxis's palette and the text
+# editors' light and dark schemes become the form's (tools/readable-forms.py writes them), wherever
+# those apps keep theirs.
+#   guard.sh links <form> <shell assets dir>
+links)
+    form="${2:-}" assets="${3:-}"
+    case "$form" in phainon | khaslana | reaver) ;; *) exit 2 ;; esac
+    data="${XDG_DATA_HOME:-$HOME/.local/share}"
+    [ -d "$data/org.gnome.Ptyxis/palettes" ] && ln -sfn "$assets/ptyxis/$form.palette" "$data/org.gnome.Ptyxis/palettes/Coreflame.palette"
+    for d in gtksourceview-5 libgedit-gtksourceview-300; do
+        [ -d "$data/$d/styles" ] || continue
+        for mode in light dark; do
+            ln -sfn "$assets/$d/$form-$mode.xml" "$data/$d/styles/coreflame-$mode.xml"
+        done
+    done
+    exit 0
+    ;;
+
+# Run by matugen after it writes the form's colour to the given file (or with "off"): hands it to the
+# root-owned helper tools/system-setup.sh installs, then has running Brave and Chrome reread it.
+#   guard.sh browser <colour file> | off
+browser)
+    helper=/usr/local/sbin/coreflame-browser-theme
+    [ -x "$helper" ] || exit 0
+    if [ "${2:-}" = off ]; then
+        colour=off
+    else
+        colour=$(head -c 7 "${2:-/dev/null}" 2> /dev/null)
+    fi
+    sudo -n "$helper" "$colour" 2> /dev/null || exit 0
+    # Only browsers that are open; the others read the policy when they start.
+    refreshed=""
+    for pair in brave:brave-browser-nightly brave:brave-browser chrome:google-chrome; do
+        proc=${pair%%:*} cmd=${pair#*:}
+        case " $refreshed " in *" $proc "*) continue ;; esac
+        pgrep -x "$proc" > /dev/null && command -v "$cmd" > /dev/null || continue
+        timeout 10 "$cmd" --refresh-platform-policy --no-startup-window > /dev/null 2>&1
+        refreshed="$refreshed $proc"
+    done
+    exit 0
     ;;
 
 check)
@@ -243,7 +301,7 @@ EOF
     ;;
 
 *)
-    echo "usage: $0 snapshot | preselect | check | fallback [reason] | gtk-on [stylesheet] | gtk-off" >&2
+    echo "usage: $0 snapshot | preselect | check | fallback [reason] | gtk-on [stylesheet] | gtk-off | links <form> <assets> | browser <file>|off" >&2
     exit 2
     ;;
 esac

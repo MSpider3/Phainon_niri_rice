@@ -77,6 +77,33 @@ disarm() {
 # so they follow the form. GTK, kitty and niri are left as they are: the rice sets those up itself.
 # Each value it changes is saved first in before.json, which "off" puts back.
 apps() {
+    # VS Code and Antigravity take the colours through DMS's own theme extension; DMS only detects
+    # it once installed.
+    vsix="$shell_dir/matugen/dms-theme.vsix"
+    for editor in code antigravity-ide /opt/antigravity/bin/antigravity-ide; do
+        command -v "$editor" > /dev/null && [ -f "$vsix" ] || continue
+        "$editor" --list-extensions 2> /dev/null | grep -qi '^danklinux\.dms-theme$' && continue
+        "$editor" --install-extension "$vsix" > /dev/null 2>&1 || echo "Could not install the DMS theme extension with $editor." >&2
+    done
+    # mpv, Telegram, Obsidian, kitty's readable colours, extra editor profiles, the text editors,
+    # Vesktop, Brave/Chrome and qt6ct: Coreflame's own templates and settings.
+    python3 -I "$here/tools/app-themes.py" "$here/dms-config/matugen" "$home_cfg" "$state" "$shell_dir" || echo "Skipped the extra app themes." >&2
+    # Flatpak apps see GTK's colours only with (read-only) access to its folders and to the form's
+    # stylesheet those link to. Harmless without the rice, so "off" leaves it.
+    if command -v flatpak > /dev/null; then
+        flatpak override --user --filesystem=xdg-config/gtk-3.0:ro --filesystem=xdg-config/gtk-4.0:ro \
+            --filesystem=xdg-config/quickshell/coreflame:ro || echo "Could not give flatpak apps the GTK colours." >&2
+    fi
+    # Ptyxis and the text editors use Coreflame's palette and schemes.
+    if command -v ptyxis > /dev/null; then
+        profile=$(gsettings get org.gnome.Ptyxis default-profile-uuid 2> /dev/null | tr -d "'")
+        [ -n "$profile" ] && gset "org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/$profile/" palette "'Coreflame'"
+    fi
+    command -v gnome-text-editor > /dev/null && gset org.gnome.TextEditor style-scheme "'coreflame-light'"
+    if command -v gedit > /dev/null; then
+        gset org.gnome.gedit.preferences.editor style-scheme-for-light-theme-variant "'coreflame-light'"
+        gset org.gnome.gedit.preferences.editor style-scheme-for-dark-theme-variant "'coreflame-dark'"
+    fi
     found=$(dms matugen check 2> /dev/null) || { echo "dms matugen check failed; is DMS 2.0 installed?" >&2; return 1; }
     python3 -I - "$home_cfg/dms/settings.json" "$state/before.json" "$found" << 'PY'
 import json, os, sys
@@ -110,6 +137,16 @@ print("Form colours go to: " + (", ".join(k[15:] for k in keys if k.startswith("
 if on:
     print("Turned on: " + ", ".join(on))
 PY
+}
+
+# Sets a GNOME setting, first noting the value it had in gsettings.before, which "off" puts back.
+gset() {
+    gsettings writable "$1" "$2" > /dev/null 2>&1 || return 0
+    old=$(gsettings get "$1" "$2")
+    [ "$old" = "$3" ] && return 0
+    mkdir -p "$state"
+    grep -qF "$1	$2	" "$state/gsettings.before" 2> /dev/null || printf '%s\t%s\t%s\n' "$1" "$2" "$old" >> "$state/gsettings.before"
+    gsettings set "$1" "$2" "$3"
 }
 
 stock_running() {
@@ -165,13 +202,19 @@ apps)
         exit 1
     fi
     apps
-    # Re-apply the current form so the running shell writes the colours out now.
+    # Have the running shell write the colours out now (the plugin's refresh forces a run even
+    # though the form is the same).
     sleep 1
-    form=$(dms ipc call form get 2> /dev/null | tail -n 1) || form=""
+    form=$(dms ipc call form refresh 2> /dev/null | tail -n 1)
     case "$form" in
-    phainon | khaslana | reaver) dms ipc call form set "$form" > /dev/null ;;
+    phainon | khaslana | reaver)
+        # The shell links Ptyxis's palette and the editors' schemes on each form change; this is the first.
+        sh "$state/guard.sh" links "$form" "$shell_dir/assets/coreflame"
+        ;;
     *) echo "The colours are written on the next form change." ;;
     esac
+    [ -x /usr/local/sbin/coreflame-browser-theme ] && [ -x "$(command -v qt6ct)" ] && [ "$(flatpak info dev.vencord.Vesktop > /dev/null 2>&1 && echo y)" = y ] ||
+        echo "Brave/Chrome, Qt apps and Vesktop need a one-time root step: sudo sh \"$here/tools/system-setup.sh\""
     ;;
 selftest)
     if [ -f "$dropin" ]; then

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Writes Brave's and Chrome's theme colour policy (BrowserThemeColor: the browser builds its whole
+# palette from that one colour; light or dark follows its own Appearance setting, "Device").
+# Installed root-owned to /usr/local/sbin by tools/system-setup.sh, with a sudo rule that lets your
+# user run only this, without a password. It accepts nothing but one colour, so that rule cannot set
+# any other browser policy.
+#   coreflame-browser-theme '#RRGGBB'
+#   coreflame-browser-theme off        remove the policy (the browsers' own theme comes back)
+set -eu
+# Test hook only: sudo resets the environment, so this cannot be set through the sudo rule.
+root="${COREFLAME_POLICY_ROOT:-}"
+dirs="$root/etc/brave/policies/managed $root/etc/opt/chrome/policies/managed"
+
+[ $# -eq 1 ] || { echo "usage: $0 '#RRGGBB' | off" >&2; exit 2; }
+case "$1" in
+off)
+    for d in $dirs; do rm -f "$d/coreflame.json"; done
+    exit 0
+    ;;
+'#'[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]) ;;
+*) echo "not a colour: $1" >&2; exit 2 ;;
+esac
+umask 022
+for d in $dirs; do
+    mkdir -p "$d"
+    printf '{ "BrowserThemeColor": "%s" }\n' "$1" > "$d/coreflame.json.tmp"
+    mv -f "$d/coreflame.json.tmp" "$d/coreflame.json"
+done

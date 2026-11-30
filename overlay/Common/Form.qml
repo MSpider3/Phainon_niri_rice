@@ -294,6 +294,12 @@ Singleton {
         const fetchConfig = String(Qt.resolvedUrl("../assets/coreflame/fastfetch/" + form + ".jsonc")).replace("file://", "");
         Quickshell.execDetached(["ln", "-sfn", fetchConfig, Quickshell.env("HOME") + "/.config/fastfetch/config.jsonc"]);
         writeCycle();
+        // kitty includes coreflame-form.conf (this form's readable colours, over DMS's) and reloads
+        // its config on SIGUSR1.
+        const kittyTheme = String(Qt.resolvedUrl("../assets/coreflame/kitty/" + form + ".conf")).replace("file://", "");
+        Quickshell.execDetached(["sh", "-c", "ln -sfn \"$1\" \"$2/coreflame-form.conf\" && pkill -USR1 -x kitty", "sh", kittyTheme, Quickshell.env("HOME") + "/.config/kitty"]);
+        // Ptyxis and the text editors: this form's readable palette and schemes.
+        Quickshell.execDetached(["sh", guard, "links", form, String(Qt.resolvedUrl("../assets/coreflame")).replace("file://", "")]);
         // btop reads themes/coreflame.theme, which points at this form's colours.
         const btopTheme = String(Qt.resolvedUrl("../assets/coreflame/btop/" + form + ".theme")).replace("file://", "");
         Quickshell.execDetached(["sh", "-c", "mkdir -p \"$2\" && ln -sfn \"$1\" \"$2/coreflame.theme\"", "sh", btopTheme, Quickshell.env("HOME") + "/.config/btop/themes"]);

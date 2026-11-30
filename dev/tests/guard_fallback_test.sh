@@ -21,9 +21,10 @@ case "\$*" in
 esac
 EOF
     printf '#!/bin/sh\n[ "%s" = yes ]\n' "$2" > "$t/bin/pgrep"
-    for c in notify-send dms gsettings sleep; do printf '#!/bin/sh\nexit 0\n' > "$t/bin/$c"; done
+    # sudo and pkill too: the fallback must not reach the real browser helper or signal real apps.
+    for c in notify-send dms gsettings sleep sudo pkill; do printf '#!/bin/sh\nexit 0\n' > "$t/bin/$c"; done
     chmod +x "$t/bin/"*
-    PATH="$t/bin:$PATH" XDG_CONFIG_HOME="$t/cfg" XDG_STATE_HOME="$t/state" sh "$here/tools/guard.sh" fallback > /dev/null 2>&1
+    PATH="$t/bin:$PATH" XDG_CONFIG_HOME="$t/cfg" XDG_STATE_HOME="$t/state" XDG_DATA_HOME="$t/data" sh "$here/tools/guard.sh" fallback > /dev/null 2>&1
     if [ -f "$t/cfg/systemd/user/dms.service.d/coreflame.conf" ]; then echo armed; else echo disarmed; fi
     rm -rf "$t"
 }
