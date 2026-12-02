@@ -1344,6 +1344,26 @@ window-rule {
     }
 }`;
         }
+        // While a form shows, the shell's windows draw their own frame (CfFrame, often not a
+        // rectangle): no niri ring, border, shadow or blur around the window's rectangle.
+        if (Form.active)
+            xrayRules += `
+
+window-rule {
+    match app-id="^dev.duxlabs.shell$"
+    focus-ring {
+        off
+    }
+    border {
+        off
+    }
+    shadow {
+        off
+    }
+    background-effect {
+        blur false
+    }
+}`;
         // Marker persists the preference even while the rule has no target
         if (!layoutBarXrayEnabled)
             xrayRules += `

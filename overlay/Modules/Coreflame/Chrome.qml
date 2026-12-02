@@ -836,7 +836,6 @@ PanelWindow {
         property var activity: null
         property bool ready: false
         readonly property bool busy: activity !== null
-        readonly property bool slit: Form.reaver && !islandHover.hovered
 
         // The newest incoming notification takes the island over until it times out or is clicked.
         // While an island panel is open it shows in the panel's top edge instead (noticeLoader).
@@ -1318,19 +1317,8 @@ PanelWindow {
                 color: Theme.withAlpha(Theme.outline, 0.9)
             }
 
-            // The Flame Reaver at rest is only the time and his mask,
-            // lit when something is waiting or playing. Hovering opens the rest.
-            CfGlyph {
-                visible: island.slit
-                anchors.verticalCenter: parent.verticalCenter
-                name: "mask"
-                size: 15
-                strokeWidth: 1.6
-                color: (NotificationService.unreadCount > 0 || island.playing) ? Theme.live : Theme.withAlpha(Theme.surfaceText, 0.3)
-            }
-
             StyledText {
-                visible: !island.slit && !Form.phainon
+                visible: !Form.phainon
                 anchors.verticalCenter: parent.verticalCenter
                 text: {
                     const day = clock.date?.toLocaleDateString(I18n.locale(), "ddd d MMM") ?? "";
@@ -1341,7 +1329,7 @@ PanelWindow {
             }
 
             Row {
-                visible: WeatherService.weather.available && !island.slit && !Form.phainon
+                visible: WeatherService.weather.available && !Form.phainon
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
 
@@ -1458,7 +1446,7 @@ PanelWindow {
 
             // What is playing: cover and title; transport appears while the pointer is over the island.
             Row {
-                visible: !!island.player && !island.slit
+                visible: !!island.player
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 7
                 opacity: island.playing || island.peek ? 1 : 0.55
@@ -1532,7 +1520,6 @@ PanelWindow {
 
             // Notification bell
             Item {
-                visible: !island.slit
                 anchors.verticalCenter: parent.verticalCenter
                 width: bellRow.implicitWidth
                 height: 24

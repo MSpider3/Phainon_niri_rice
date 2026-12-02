@@ -163,12 +163,21 @@ def main(src, cfg, state, shell=None):
     if shutil.which("qt6ct"):
         qt6ct(cfg)
 
+    # Obsidian: matugen writes one theme here, and each vault's theme.css links to it. Writing into the
+    # vaults directly failed the whole colour run (every app's) whenever a vault's drive was not
+    # mounted yet, as at login.
     found = list(dict.fromkeys(vaults(cfg)))
-    for i, vault in enumerate(found):
+    if found:
+        shared = os.path.join(state, "obsidian", "theme.css")
+        os.makedirs(os.path.dirname(shared), exist_ok=True)
+        templates.append(("cfobsidian", "obsidian-theme.css", shared))
+    for vault in found:
         theme = os.path.join(vault, ".obsidian", "themes", "Coreflame")
         os.makedirs(theme, exist_ok=True)
         write(os.path.join(theme, "manifest.json"), json.dumps({"name": "Coreflame", "version": "1.0.0", "minAppVersion": "1.0.0", "author": "Coreflame"}, indent=2) + "\n")
-        templates.append((f"cfobsidian{i}", "obsidian-theme.css", os.path.join(theme, "theme.css")))
+        link = os.path.join(theme, "theme.css")
+        os.symlink(shared, link + ".coreflame-tmp")
+        os.replace(link + ".coreflame-tmp", link)
 
     for _, name, _ in templates:
         shutil.copy(os.path.join(sources.get(name, src), name), os.path.join(keep, name + ".template"))

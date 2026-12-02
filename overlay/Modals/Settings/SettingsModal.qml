@@ -300,6 +300,11 @@ DFloatingWindow {
         LayoutMirroring.childrenInherit: true
 
         anchors.fill: parent
+        // The Reaver's shard is cut in up to 4% from the window's edges (CfFrame): keep inside it
+        anchors.topMargin: Form.reaver ? Math.round(parent.height * 0.035) : 0
+        anchors.bottomMargin: Form.reaver ? Math.round(parent.height * 0.045) : 0
+        anchors.leftMargin: Form.reaver ? Math.round(parent.width * 0.03) : 0
+        anchors.rightMargin: Form.reaver ? Math.round(parent.width * 0.025) : 0
         focus: true
 
         Keys.onBackPressed: event => {
