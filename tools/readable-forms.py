@@ -73,9 +73,9 @@ def form_conf(name, p, dark):
     black = p["surfaceVariant"] if dark else p["surfaceText"]
     # On the light form "white" must still be text-dark, so it is a slate grey.
     white = p["surfaceVariantText"] if dark else "#6B6F86"
-    # Light: a deeper ink than the text, so text drawn on "black" is never its exact colour (kitty
-    # leaves fg == bg alone, so the override below could not lift it).
-    colours = {0: readable(black, bg, 1.2, dark) if dark else readable(shift(black, -0.06), bg, SOFT, dark),
+    # Light: near-black ink, as deep as the hue allows, so "white" text drawn on "black" reads as
+    # well as a page-readable white can (about 3.5:1; 4.5 is out of reach on a light page).
+    colours = {0: readable(black, bg, 1.2, dark) if dark else readable(shift(black, -0.14), bg, SOFT, dark),
                8: readable(p["outline"] if dark else p["surfaceVariantText"], bg, TEXT, dark),
                7: readable(white, bg, TEXT, dark),
                15: readable(fg if dark else p["surfaceText"], bg, 7, dark)}
@@ -84,10 +84,8 @@ def form_conf(name, p, dark):
         colours[i] = normal
         colours[i + 8] = readable(shift(normal, brighter), bg, TEXT + 1, dark)
     lines += [f"color{i} {colours[i]}" for i in range(16)]
-    # The palette reads on the form's background; this covers text a program draws on another
-    # background (white on black in Phainon, where "white" is dark): kitty shifts only that text's
-    # lightness, hue kept, until it reads (kitty 0.36+).
-    lines.append(f"text_fg_override_threshold {TEXT} ratio")
+    # No text_fg_override_threshold: it also recolours block-character graphics (progress bars,
+    # gauges drawn as full blocks in one colour on another), which TUI programs rely on.
 
     # The check this file exists for: nothing that carries text falls under its target.
     for i in range(1, 16):
