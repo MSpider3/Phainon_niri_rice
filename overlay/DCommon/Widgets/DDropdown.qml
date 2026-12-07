@@ -408,7 +408,7 @@ FocusScope {
         border.width: root.cf && root.showLabel ? (Shell.Form.reaver && !active ? 0 : 1) : active ? Style.outlineWidthFocused : Style.outlineWidth
 
         Behavior on color {
-            enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+            enabled: !Style.reduceMotion
             DColorAnim {
                 duration: Style.expressiveDurations.expressiveEffects
                 easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -416,7 +416,7 @@ FocusScope {
         }
 
         Behavior on border.color {
-            enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+            enabled: !Style.reduceMotion
             DColorAnim {
                 duration: Style.expressiveDurations.expressiveEffects
                 easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -503,9 +503,9 @@ FocusScope {
             rotation: root.menuVisible ? 180 : 0
 
             Behavior on rotation {
-                enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !Style.reduceMotion
                 DAnim {
-                    duration: Style.expressiveDurations.expressiveFastSpatial
+                    duration: Style.expressiveDurations.expressiveDefaultSpatial
                     easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
                 }
             }
@@ -635,16 +635,16 @@ FocusScope {
                     transformOrigin: dropdownMenu.opensUpwards ? Item.Bottom : Item.Top
 
                     Behavior on opacity {
-                        enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                        enabled: !Style.reduceMotion
                         DAnim {
                             duration: Style.expressiveDurations.expressiveEffects
                             easing.bezierCurve: Style.expressiveCurves.expressiveEffects
                         }
                     }
                     Behavior on scale {
-                        enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                        enabled: !Style.reduceMotion
                         DAnim {
-                            duration: Style.expressiveDurations.expressiveFastSpatial
+                            duration: Style.expressiveDurations.expressiveDefaultSpatial
                             easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
                         }
                     }
@@ -737,7 +737,7 @@ FocusScope {
 
                                     Timer {
                                         id: searchDebounce
-                                        interval: 50
+                                        interval: Timing.debounceFast
                                         onTriggered: {
                                             if (searchField.text === root.searchQuery)
                                                 return;
@@ -840,7 +840,7 @@ FocusScope {
                                 }
 
                                 Behavior on color {
-                                    enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                                    enabled: !Style.reduceMotion
                                     DColorAnim {
                                         duration: Style.expressiveDurations.expressiveEffects
                                         easing.bezierCurve: Style.expressiveCurves.expressiveEffects

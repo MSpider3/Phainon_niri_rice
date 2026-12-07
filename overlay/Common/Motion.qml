@@ -28,12 +28,14 @@ Singleton {
         return Form.reaver ? Math.ceil(r * 4) / 4 : r;
     }
 
-    // Reshapes Theme's base animation duration (DMS 2.0 derives every other duration from it)
-    // for the current form and tier. Still caps the longest animation at 140 ms.
+    // How much slower (>1) or faster the current form and tier run than stock.
+    readonly property real factor: tier === "stock" ? 1 : (still ? 0.5 : (tier === "lean" ? 0.75 : (Form.khaslana ? 1.15 : 1.0)))
+
+    // Reshapes every Theme duration (Theme.motionMs) for the current form and tier.
+    // Still caps the longest animation at 140 ms.
     function base(ms) {
         if (tier === "stock")
             return ms;
-        const factor = tier === "lean" ? 0.75 : (Form.khaslana ? 1.15 : 1.0);
-        return Math.round(still ? Math.min(ms * factor, 140) : ms * factor);
+        return Math.round(still ? Math.min(ms, 140) : ms * factor);
     }
 }

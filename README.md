@@ -114,7 +114,7 @@ You need:
 
 **Fair warning:** I built this for my own laptop (Fedora, niri, one 1080p screen) and that is the only machine it has been used on. It works for me; it might not work the same on yours. Different distro, screen size, DMS version or hardware can all trip it up, so treat it as something to try and tinker with, not a polished release.
 
-This is built on the DMS 2.1 interface. On another DMS version it may not load. If that happens the safety net simply drops you back to stock DMS.
+This is built on the DMS 2.2 interface (the `dms-git` build). On another DMS version it may not load. If that happens the safety net simply drops you back to stock DMS.
 
 ## Known issues
 

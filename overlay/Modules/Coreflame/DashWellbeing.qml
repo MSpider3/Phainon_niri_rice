@@ -6,7 +6,7 @@ import qs.Services
 import qs.Widgets
 import qs.Modules.DDash.Wellbeing
 import qs.Modules.ControlCenter.Widgets
-import "../DDash/Wellbeing/Wellbeing.js" as Wellbeing
+import "CfWellbeing.js" as Wellbeing
 
 // "Time · Wellbeing": today and the daily limit, the week's screen time (stock DMS's chart in the
 // form's bars) and the most-used apps with their limits.
@@ -322,7 +322,7 @@ DashSheet {
             horizontalAlignment: Text.AlignHCenter
         }
 
-        WeeklyChart {
+        CfWeeklyChart {
             id: chart
             visible: WellbeingService.available
             anchors.fill: parent

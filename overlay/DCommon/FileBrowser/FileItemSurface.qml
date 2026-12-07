@@ -62,7 +62,7 @@ StyledButton {
 
     focusPolicy: Qt.NoFocus
     radius: !cf ? contentRadius : !Shell.Form.phainon ? 0 : cfKind === "tile" ? 16 : height / 2
-    color: selected && !cf ? Style.selectedContainer : dropTarget ? Style.primaryContainer : "transparent"
+    color: selected && !cf ? Style.selectedColor(Style.isFloatingWindow(surface)) : dropTarget ? Style.primaryContainer : "transparent"
 
     Cf.CfPick {
         anchors.fill: parent

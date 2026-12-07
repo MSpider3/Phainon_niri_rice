@@ -10,9 +10,13 @@ StyledButton {
     id: root
 
     property string iconName: ""
+    property string appIcon: ""
     property bool submenu: false
     property bool danger: false
     property bool highlighted: false
+    property string shortcutText: ""
+
+    readonly property bool hasLeadingIcon: appIcon !== "" || iconName !== ""
 
     // Coreflame: the form's ink and picked row
     readonly property bool cf: Shell.Form.active
@@ -67,9 +71,23 @@ StyledButton {
         anchors.rightMargin: Style.spacingM
         spacing: Style.spacingM
 
+        Loader {
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.menuItemIconSize
+            height: Style.menuItemIconSize
+            active: root.appIcon !== ""
+            visible: active
+            sourceComponent: AppIconRenderer {
+                iconValue: root.appIcon
+                iconSize: Style.menuItemIconSize
+                iconColor: root.iconColor
+                fallbackText: root.text.charAt(0).toUpperCase()
+            }
+        }
+
         DIcon {
             anchors.verticalCenter: parent.verticalCenter
-            visible: root.iconName !== ""
+            visible: root.appIcon === "" && root.iconName !== ""
             name: root.iconName
             size: Style.menuItemIconSize
             color: root.iconColor
@@ -77,7 +95,7 @@ StyledButton {
 
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - (root.iconName !== "" ? Style.menuItemIconSize + parent.spacing : 0) - (root.submenu || root.checked ? Style.menuItemIconSize + Style.spacingM : 0)
+            width: parent.width - (root.hasLeadingIcon ? Style.menuItemIconSize + parent.spacing : 0) - (root.submenu || root.checked ? Style.menuItemIconSize + Style.spacingM : 0) - (hint.visible ? hint.implicitWidth + Style.spacingM : 0)
             text: root.cf ? ink.tx(root.text) : root.text
             color: root.contentColor
             font.family: root.cf ? ink.font : resolvedFontFamily
@@ -86,6 +104,19 @@ StyledButton {
             wrapMode: Text.NoWrap
             elide: Text.ElideRight
         }
+    }
+
+    StyledText {
+        id: hint
+
+        anchors.right: parent.right
+        anchors.rightMargin: Style.spacingM + (root.submenu || root.checked ? Style.menuItemIconSize + Style.spacingM : 0)
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.shortcutText !== ""
+        text: root.shortcutText
+        color: root.iconColor
+        font.pixelSize: Style.fontSizeSmall
+        wrapMode: Text.NoWrap
     }
 
     DIcon {

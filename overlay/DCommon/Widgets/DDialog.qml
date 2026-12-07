@@ -103,7 +103,7 @@ FocusScope {
 
     // An overlay shares its window with the app and a FocusScope doesn't fence Tab, so focus would walk out behind
     // the scrim, where Escape no longer reaches the dialog. Past either end it wraps instead.
-    readonly property bool overlayOpen: !embedded && opened
+    readonly property bool overlayOpen: !embedded && opened && visible
     property real overlayOpenedAt: 0
     property Item lastFocused: null
     onOverlayOpenChanged: {
@@ -136,7 +136,7 @@ FocusScope {
             }
 
             Behavior on opacity {
-                enabled: !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects
@@ -156,14 +156,14 @@ FocusScope {
             opacity: root.embedded || root.opened ? 1 : 0
 
             Behavior on entryScale {
-                enabled: !root.embedded && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !root.embedded && !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveDefaultSpatial
                     easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
                 }
             }
             Behavior on opacity {
-                enabled: !root.embedded && !Style.reduceMotion && Style.currentAnimationSpeed !== Style.AnimationSpeed.None
+                enabled: !root.embedded && !Style.reduceMotion
                 DAnim {
                     duration: Style.expressiveDurations.expressiveEffects
                     easing.bezierCurve: Style.expressiveCurves.expressiveEffects

@@ -14,6 +14,7 @@ StyledButton {
     property string path: ""
     property bool current: false
     property bool flat: false
+    property bool quiet: false
     property bool dropEnabled: false
     property color chipColor: Style.chipSurface
 
@@ -35,13 +36,15 @@ StyledButton {
     implicitWidth: row.implicitWidth + (rv ? 2 : cf ? (kh ? 10 : 12) : FileBrowserMetrics.pathPillPadding) * 2
     implicitHeight: FileBrowserMetrics.pathPillHeight
     radius: cf ? (Shell.Form.phainon ? height / 2 : 0) : FileBrowserMetrics.pathPillRadius
-    color: dropTarget ? Style.primaryContainer : cf ? (rv ? "transparent" : current ? (kh ? "#8E1424" : "#334786") : (kh ? "transparent" : "#FBF9F3")) : flat ? "transparent" : current ? Style.selectedContainer : chipColor
+    color: dropTarget ? Style.primaryContainer : cf ? (rv ? "transparent" : current ? (kh ? "#8E1424" : "#334786") : (kh ? "transparent" : "#FBF9F3")) : flat ? "transparent" : current ? Style.selectedColor(Style.isFloatingWindow(pill)) : chipColor
     border.width: cf && !rv ? 1 : 0
     border.color: kh ? (current ? "#F2C75C" : "#8A5A2B") : (current ? "#334786" : "#DCCDA6")
     Accessible.name: label
 
     StateLayer {
         control: pill
+        disabled: pill.quiet
+        cursorShape: pill.quiet ? Qt.IBeamCursor : Qt.PointingHandCursor
         stateColor: pill.contentColor
     }
 

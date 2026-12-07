@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the Phainon rice on top of DankMaterialShell 2.0 and switches to it.
+# Installs the Phainon rice on top of DMS 2.2 (the dms-git build) and switches to it.
 # Your DMS settings, plugins and niri keybinds stay as they are; `sh coreflame.sh off`
 # takes you back to stock DMS with the theme you had before.
 #
@@ -16,13 +16,13 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/dms"
 fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/coreflame"
 walls="$HOME/Pictures/Phainon"
 
-# The shell: the untouched DMS 2.1.2 interface from vendor/ with overlay/ laid on top. Only
+# The shell: the untouched DMS interface from vendor/ (git build v2.2-5861, commit 98a936df) with overlay/ laid on top. Only
 # files whose content changed are touched, so a running shell reloads once.
 build() {
     dest="${1:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/coreflame}"
     stage="${XDG_CACHE_HOME:-$HOME/.cache}/coreflame-build"
     mkdir -p "$stage" "$dest"
-    rsync -a --delete --chmod=Du=rwx,Dgo=rx,Fu=rwx,Fgo=rx "$here/vendor/dms-2.1.2/" "$stage/"
+    rsync -a --delete --chmod=Du=rwx,Dgo=rx,Fu=rwx,Fgo=rx "$here/vendor/dms-2.2-5861/" "$stage/"
     rsync -a --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r "$here/overlay/" "$stage/"
     rsync -a --delete --checksum "$stage/" "$dest/"
     echo "Coreflame shell built at $dest"
@@ -80,7 +80,7 @@ if [ ! -f "$cfg/settings.json" ]; then
 fi
 case "$(dms version 2> /dev/null || dms --version 2> /dev/null)" in
 *2.*) ;;
-*) echo "Note: this rice is built on the DMS 2.0 interface. Another DMS version may not work with it." >&2 ;;
+*) echo "Note: this rice is built on the DMS 2.2 interface. Another DMS version may not work with it." >&2 ;;
 esac
 
 fonts_and_theme

@@ -32,8 +32,11 @@ FileItemSurface {
     cursor: view?.selection?.showsCursor(path) ?? false
     cut: view?.cutSet?.[path] === true
     renaming: (view?.renamingPath ?? "") === path
+    z: renaming ? 1 : 0
 
     Column {
+        id: stack
+
         anchors.top: parent.top
         anchors.topMargin: FileBrowserMetrics.gridTileVerticalPadding
         anchors.horizontalCenter: parent.horizontalCenter
@@ -72,7 +75,7 @@ FileItemSurface {
             textFormat: tile.highlight === "" ? Text.PlainText : Text.StyledText
             color: tile.contentColor
             font.family: tile.cf ? (Shell.Form.phainon ? Shell.Form.numerals : "Chakra Petch") : resolvedFontFamily
-            font.pixelSize: tile.cf ? 13 : Style.fontSizeSmall
+            font.pixelSize: tile.cf ? 13 : FileBrowserSettings.fileNamePixelSize
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             maximumLineCount: 2
@@ -89,10 +92,15 @@ FileItemSurface {
             font.pixelSize: Style.fontSizeSmall
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
+            wrapMode: Text.NoWrap
         }
 
         Loader {
-            width: parent.width
+            readonly property real room: tile.view?.width ?? parent.width
+            readonly property real origin: tile.x + stack.x
+
+            width: Math.max(parent.width, Math.min(FileBrowserMetrics.renameWidth, room))
+            x: Math.max(-origin, Math.min(room - width - origin, (parent.width - width) / 2))
             active: tile.renaming
             sourceComponent: InlineRename {
                 width: parent.width

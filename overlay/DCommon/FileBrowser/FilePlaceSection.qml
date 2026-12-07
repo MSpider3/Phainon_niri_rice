@@ -15,14 +15,17 @@ Column {
 
     default property alias rows: body.data
 
+    readonly property bool iconOnly: width < FileBrowserMetrics.sidebarIconOnlyBelow
+
     spacing: FileBrowserMetrics.sidebarRowGap
 
     // Coreflame: the section name as the form's small header
     StyledText {
+        visible: !section.iconOnly
         text: Shell.Form.active ? ink.header(section.title) : section.title
-        color: Shell.Form.active ? ink.head : Style.primary
+        color: Shell.Form.active ? ink.head : Style.surfaceVariantText
         font.family: Shell.Form.active ? ink.headFont : resolvedFontFamily
-        font.pixelSize: Shell.Form.active ? ink.headSize : Style.fontSizeMedium
+        font.pixelSize: Shell.Form.active ? ink.headSize : Style.fontSizeSmall
         font.weight: Shell.Form.active ? Font.DemiBold : Style.fontWeightMedium
         font.letterSpacing: Shell.Form.active ? ink.headSpacing : 0
         leftPadding: Style.spacingM
@@ -43,7 +46,7 @@ Column {
 
     StyledText {
         width: section.width
-        visible: section.showEmpty && section.emptyText !== ""
+        visible: section.showEmpty && section.emptyText !== "" && !section.iconOnly
         text: section.emptyText
         color: Style.surfaceVariantText
         font.pixelSize: Style.fontSizeSmall

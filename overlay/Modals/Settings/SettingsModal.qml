@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import qs.Common
 import qs.Modals.FileBrowser
+import qs.Modules.ColorPicker
 import qs.Services
 import qs.DCommon.Widgets
 import qs.Widgets
@@ -84,7 +85,8 @@ DFloatingWindow {
         const resolved = SettingsTabs.resolvePage(pageId);
         if (!resolved)
             return false;
-        pageHistory = [];
+        const backPage = SettingsTabs.page(resolved)?.backPage;
+        pageHistory = backPage ? [backPage] : [];
         currentPage = resolved;
         return true;
     }
@@ -103,6 +105,10 @@ DFloatingWindow {
 
     function setPageName(name: string): bool {
         return setPage(name);
+    }
+
+    function revealItem(item) {
+        content.reveal(item);
     }
 
     function goBack(keyboard = contentFocusScope.keyboardDriven()) {
@@ -173,6 +179,21 @@ DFloatingWindow {
         menuVisible = !menuVisible;
         if (menuVisible)
             focusSearch();
+    }
+
+    // Color pickers opened from a settings page show inside the content pane like every other settings dialog
+    readonly property bool hostsColorPicker: visible && (contentFocusScope.Window.window?.active ?? false)
+
+    function pickColor(source) {
+        colorDialog.present(source);
+    }
+
+    function dialogHostFor(item): Item {
+        for (let p = item; p; p = p.parent) {
+            if (p.dialogLayer)
+                return p.dialogLayer;
+        }
+        return null;
     }
 
     objectName: "settingsModal"
@@ -269,9 +290,7 @@ DFloatingWindow {
             showHiddenFiles: true
             filters: WallpaperFormats.nameFilters(true)
             onAccepted: paths => {
-                SessionData.setWallpaper(paths[0]);
-                SessionData.wallpaperCyclingFolderPath = "";
-                SessionData.saveSettings();
+                SessionData.applyWallpaperPick("", paths[0]);
             }
             onDialogClosed: () => {
                 allowStacking = true;
@@ -312,38 +331,35 @@ DFloatingWindow {
             event.accepted = true;
         }
 
+        Rectangle {
+            x: sidebar.x
+            width: sidebar.width
+            height: parent.height
+            color: SettingsMetrics.sidebarColor
+            visible: sidebar.visible && color.a > 0
+        }
+
+        Rectangle {
+            id: contentBackdrop
+
+            x: contentPane.x
+            width: contentPane.width
+            height: parent.height
+            color: SettingsMetrics.paneColor
+
+            Rectangle {
+                anchors.left: parent.left
+                width: Theme.layerOutlineWidth
+                height: parent.height
+                color: Theme.outlineMedium
+                visible: width > 0 && !settingsModal.isCompactMode
+            }
+        }
+
         Column {
             anchors.fill: parent
+            topPadding: titleBar.integrated ? 0 : titleBar.height
             spacing: 0
-
-            Item {
-                // Coreflame: room for the Earth glyph before a left-aligned title (Phainon, Khaslana)
-                readonly property real glyphSpace: Form.active && !Form.reaver ? 32 : 0
-
-                width: parent.width
-                height: titleBar.height
-                z: 10
-
-                CfGlyph {
-                    visible: parent.glyphSpace > 0 && !titleBar.collapsed
-                    x: Theme.windowInset + 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "earth"
-                    size: 20
-                    color: Form.khaslana ? "#E0B04A" : "#334786"
-                }
-
-                DWindowHeader {
-                    id: titleBar
-                    x: parent.glyphSpace
-                    width: parent.width - parent.glyphSpace
-                    controls: windowControls
-                    // The header upper-cases it for Phainon and Khaslana and writes "// " + lower case for the Reaver
-                    title: Form.active ? "Earth · " + I18n.tr("Settings") : I18n.tr("Settings")
-                    titleAlignment: Form.active ? Text.AlignLeft : Text.AlignHCenter
-                    onCloseRequested: settingsModal.hide()
-                }
-            }
 
             Item {
                 id: readOnlyBanner
@@ -357,10 +373,10 @@ DFloatingWindow {
 
                 Rectangle {
                     anchors.fill: parent
-                    anchors.leftMargin: body.paneInset
-                    anchors.rightMargin: body.paneInset
+                    anchors.leftMargin: SettingsMetrics.paneMargin
+                    anchors.rightMargin: SettingsMetrics.paneMargin
                     radius: SettingsMetrics.paneRadius
-                    color: Form.active ? "transparent" : SettingsMetrics.paneColor
+                    color: Form.active ? "transparent" : SettingsMetrics.rowColor
                     border.width: Form.active ? 0 : Theme.layerOutlineWidth
                     border.color: Theme.outlineMedium
                 }
@@ -380,8 +396,8 @@ DFloatingWindow {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.bottomMargin: Theme.spacingM
-                    anchors.leftMargin: body.paneInset + SettingsMetrics.panePadding
-                    anchors.rightMargin: body.paneInset + SettingsMetrics.panePadding
+                    anchors.leftMargin: SettingsMetrics.paneMargin + SettingsMetrics.panePadding
+                    anchors.rightMargin: SettingsMetrics.paneMargin + SettingsMetrics.panePadding
                     spacing: Theme.spacingM
 
                     DIcon {
@@ -437,11 +453,8 @@ DFloatingWindow {
             Item {
                 id: body
 
-                readonly property real paneInset: SettingsMetrics.paneMargin
-                readonly property real paneSpace: width - sidebar.width - paneInset
-
                 width: parent.width
-                height: parent.height - titleBar.height - readOnlyBanner.height
+                height: parent.height - parent.topPadding - readOnlyBanner.height
                 clip: true
 
                 SettingsSidebar {
@@ -450,9 +463,11 @@ DFloatingWindow {
                     anchors.left: parent.left
                     width: settingsModal.isCompactMode ? parent.width : sidebar.implicitWidth
                     parentModal: settingsModal
+                    topInset: titleBar.integrated ? SettingsMetrics.paneMargin : 0
                     visible: !settingsModal.isCompactMode || settingsModal.menuVisible
                     currentPage: settingsModal.currentPage
                     activeCategoryId: settingsModal.activeCategoryId
+                    onPageAnticipated: pageId => content.anticipate(pageId)
                     onPageRequested: pageId => {
                         settingsModal.setPage(pageId);
                         if (settingsModal.isCompactMode)
@@ -460,32 +475,26 @@ DFloatingWindow {
                     }
                 }
 
-                Rectangle {
+                Item {
                     id: contentPane
                     enabled: !settingsModal.isCompactMode || !settingsModal.menuVisible
 
                     x: {
-                        const flip = I18n.isRtl ? -1 : 1;
-                        if (settingsModal.isCompactMode)
-                            return (settingsModal.menuVisible ? body.width * flip : 0) + body.paneInset;
-                        const slack = (body.paneSpace - width) / 2;
-                        return (I18n.isRtl ? body.paneInset : sidebar.width) + slack;
+                        if (!settingsModal.isCompactMode)
+                            return I18n.isRtl ? 0 : sidebar.width;
+                        if (!settingsModal.menuVisible)
+                            return 0;
+                        return I18n.isRtl ? -body.width : body.width;
                     }
-                    width: settingsModal.isCompactMode ? body.width - body.paneInset * 2 : Math.min(body.paneSpace, SettingsMetrics.paneMaxWidth)
-                    height: body.height - body.paneInset
-                    radius: SettingsMetrics.paneRadius
-                    // Coreflame: the page sits straight on the frame, as in the mockup
-                    color: Form.active ? "transparent" : SettingsMetrics.paneColor
-                    border.width: Form.active ? 0 : Theme.layerOutlineWidth
-                    border.color: Theme.outlineMedium
-                    clip: true
+                    width: settingsModal.isCompactMode ? body.width : body.width - sidebar.width
+                    height: body.height
 
                     Behavior on x {
-                        enabled: settingsModal.isCompactMode && !SettingsData.reduceMotion && Theme.currentAnimationSpeed !== SettingsData.AnimationSpeed.None
+                        enabled: settingsModal.isCompactMode && !Theme.reduceMotion
                         NumberAnimation {
-                            duration: SettingsMetrics.transitionDuration
+                            duration: Theme.expressiveDurations.expressiveDefaultSpatial
                             easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.expressiveCurves.standard
+                            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
                         }
                     }
 
@@ -495,6 +504,91 @@ DFloatingWindow {
                         anchors.fill: parent
                         parentModal: settingsModal
                         currentPage: settingsModal.currentPage
+                        dialogHost: dialogOverlay
+                        windowButtonsReserve: titleBar.ownsPageHeader ? titleBar.buttonsReserve : 0
+                        windowDragControls: titleBar.ownsPageHeader ? windowControls : null
+                    }
+                }
+            }
+        }
+
+        DWindowHeader {
+            id: titleBar
+
+            readonly property bool integrated: !settingsModal.isCompactMode
+            readonly property bool ownsPageHeader: integrated && !compositorDecorated
+
+            anchors.right: parent.right
+            y: integrated ? readOnlyBanner.height : 0
+            width: integrated ? buttonsReserve : parent.width
+            visible: !integrated || ownsPageHeader
+            controls: windowControls
+            onCloseRequested: settingsModal.hide()
+        }
+
+        Item {
+            id: dialogOverlay
+            anchors.fill: contentBackdrop
+
+            Loader {
+                id: colorDialog
+
+                property var source: null
+                property bool shown: false
+                property Item returnFocusTo: null
+
+                function present(source) {
+                    colorDialog.source = source;
+                    returnFocusTo = Window.window?.activeFocusItem ?? null;
+                    shown = true;
+                    if (item)
+                        item.present();
+                    else
+                        active = true;
+                }
+
+                function dismiss() {
+                    if (!shown)
+                        return;
+                    shown = false;
+                    item.opened = false;
+                    source.onColorSelectedCallback = null;
+                    const focusItem = returnFocusTo;
+                    returnFocusTo = null;
+                    if (focusItem?.visible && focusItem.enabled)
+                        focusItem.forceActiveFocus(Qt.OtherFocusReason);
+                }
+
+                anchors.fill: parent
+                z: 1000
+                active: false
+                onLoaded: item.present()
+
+                sourceComponent: ColorPickerContent {
+                    popout: false
+                    embedded: false
+                    opened: false
+                    maximumWidth: Theme.dialogMaxWidth
+                    surfaceColor: Theme.hostSurface
+                    pickerTitle: colorDialog.source.pickerTitle
+                    showSaveButton: typeof colorDialog.source.onColorSelectedCallback === "function"
+                    onColorSelected: color => colorDialog.source.colorSelected(color)
+                    onCloseRequested: colorDialog.dismiss()
+                    onHideRequested: {
+                        opened = false;
+                        startScreenPick();
+                    }
+                    onShowRequested: opened = true
+                    onActiveChanged: {
+                        if (!active && !colorDialog.shown)
+                            colorDialog.active = false;
+                    }
+
+                    function present() {
+                        setColor(colorDialog.source.selectedColor);
+                        opened = true;
+                        forceActiveFocus();
+                        focusInitial();
                     }
                 }
             }
