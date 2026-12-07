@@ -168,6 +168,7 @@ check)
         tries=0
         while [ "$tries" -lt 15 ]; do
             if niri msg -j layers 2>/dev/null | grep -q '"coreflame:chrome"'; then
+                date +%s > "$state/started-ok"
                 exit 0
             fi
             tries=$((tries + 1))
@@ -176,10 +177,13 @@ check)
         say "check failed: the shell answered but never drew the island and corners"
         exit 1
     fi
+    date +%s > "$state/started-ok"
     exit 0
     ;;
 
 preselect)
+    # This start has not passed its check yet.
+    rm -f "$state/started-ok"
     # Run by systemd just before DMS starts. When forms follow the clock, start straight in this
     # hour's form, so the shell draws it first time: no switch at login, one theme build, the right
     # wallpaper from the first frame. Same rule as Form.scheduledForm; the sun mode is left to the shell.
@@ -246,6 +250,21 @@ fallback)
             tries=$((tries + 1))
             sleep 0.5
         done
+    fi
+    # A shell that passed its start check and crashed later hit a runtime bug (a Qt crash, say),
+    # not a broken interface: it gets one fresh start. A second crash within 10 minutes falls back.
+    if [ -z "${2:-}" ] && [ -f "$state/started-ok" ]; then
+        now=$(date +%s)
+        last=$(cat "$state/last-crash" 2>/dev/null)
+        case "$last" in '' | *[!0-9]*) last=0 ;; esac
+        echo "$now" > "$state/last-crash"
+        if [ $((now - last)) -gt 600 ]; then
+            say "the Coreflame shell crashed after a good start; starting it again"
+            rm -f "$state/started-ok"
+            systemctl --user reset-failed dms.service 2>/dev/null
+            systemctl --user start dms.service && exit 0
+            say "it did not start again"
+        fi
     fi
     say "falling back to stock DMS (${2:-DMS failed while the Coreflame interface was on})"
     systemctl --user stop dms.service 2>/dev/null

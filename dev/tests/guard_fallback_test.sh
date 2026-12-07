@@ -9,10 +9,15 @@ fails=0
 
 # One run of `guard.sh fallback` in a throwaway home with stub commands.
 #   $1 graphical-session.target active? (yes/no)   $2 niri running? (yes/no)
+#   $3 crashed: the shell had passed its start check; crashed-again: and crashed within 10 min
 run() {
     t=$(mktemp -d)
     mkdir -p "$t/bin" "$t/cfg/systemd/user/dms.service.d" "$t/cfg/coreflame"
     : > "$t/cfg/systemd/user/dms.service.d/coreflame.conf"
+    case "${3:-}" in
+    crashed) date +%s > "$t/cfg/coreflame/started-ok" ;;
+    crashed-again) date +%s > "$t/cfg/coreflame/started-ok" && date +%s > "$t/cfg/coreflame/last-crash" ;;
+    esac
     cat > "$t/bin/systemctl" << EOF
 #!/bin/sh
 case "\$*" in
@@ -30,7 +35,7 @@ EOF
 }
 
 check() {
-    got=$(run "$2" "$3")
+    got=$(run "$2" "$3" "${5:-}")
     if [ "$got" = "$4" ]; then
         echo "ok   $1"
     else
@@ -42,4 +47,6 @@ check() {
 check "niri gone (logout or reboot) keeps the rice armed" yes no armed
 check "session target stopping keeps the rice armed" no yes armed
 check "shell failing in a live session falls back to stock" yes yes disarmed
+check "a crash after a good start restarts Coreflame once" yes yes armed crashed
+check "a second crash within 10 minutes falls back to stock" yes yes disarmed crashed-again
 exit "$fails"
