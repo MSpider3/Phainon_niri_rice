@@ -1,0 +1,470 @@
+{
+  "%1 items": {
+    "%1 items": ""
+  },
+  "%1 of %2": {
+    "%1 of %2": ""
+  },
+  "%1 selected": {
+    "%1 selected": ""
+  },
+  "%1 × %2": {
+    "%1 × %2": ""
+  },
+  "%1, %2": {
+    "%1, %2": ""
+  },
+  "1 item": {
+    "1 item": ""
+  },
+  "1 selected": {
+    "1 selected": ""
+  },
+  "A file with this name already exists. Do you want to overwrite it?": {
+    "A file with this name already exists. Do you want to overwrite it?": ""
+  },
+  "A name cannot be empty or contain a slash": {
+    "A name cannot be empty or contain a slash": ""
+  },
+  "AM": {
+    "AM": ""
+  },
+  "Actions": {
+    "Actions": "Действия"
+  },
+  "Ascending": {
+    "Ascending": ""
+  },
+  "B": {
+    "B": ""
+  },
+  "Back": {
+    "Back": "Назад"
+  },
+  "Backspace": {
+    "Backspace": ""
+  },
+  "Binary file": {
+    "Binary file": ""
+  },
+  "Broken link": {
+    "Broken link": ""
+  },
+  "Cancel": {
+    "Cancel": "Отказ"
+  },
+  "Cards": {
+    "Cards": ""
+  },
+  "Chip": {
+    "Chip": ""
+  },
+  "Choose icon": {
+    "Choose icon": ""
+  },
+  "Clear": {
+    "Clear": "Изчистване"
+  },
+  "Clear the selection": {
+    "Clear the selection": ""
+  },
+  "Close": {
+    "Close": "Затваряне"
+  },
+  "Color": {
+    "Color": "Цвят"
+  },
+  "Communication": {
+    "Communication": ""
+  },
+  "Confirm": {
+    "Confirm": "Потвърждение"
+  },
+  "Copy": {
+    "Copy": "Копиране"
+  },
+  "Copy path": {
+    "Copy path": "Копиране на пътя"
+  },
+  "Create": {
+    "Create": "Създаване"
+  },
+  "Created": {
+    "Created": ""
+  },
+  "Custom": {
+    "Custom": "Персонализирано"
+  },
+  "Decrease": {
+    "Decrease": ""
+  },
+  "Default": {
+    "Default": "По подразбиране"
+  },
+  "Deleted": {
+    "Deleted": ""
+  },
+  "Descending": {
+    "Descending": ""
+  },
+  "Development": {
+    "Development": "Разработка"
+  },
+  "Dimensions": {
+    "Dimensions": ""
+  },
+  "Drag to reorder": {
+    "Drag to reorder": ""
+  },
+  "Edit": {
+    "Edit": "Редактиране"
+  },
+  "Enter": {
+    "Enter": ""
+  },
+  "Enter filename...": {
+    "Enter filename...": ""
+  },
+  "Enter time": {
+    "Enter time": ""
+  },
+  "File": {
+    "File": "Файл"
+  },
+  "File Already Exists": {
+    "File Already Exists": ""
+  },
+  "File System": {
+    "File System": ""
+  },
+  "Files - %1": {
+    "Files - %1": ""
+  },
+  "Files are unavailable because the file service is not running": {
+    "Files are unavailable because the file service is not running": ""
+  },
+  "First %1 of %2": {
+    "First %1 of %2": ""
+  },
+  "Folder": {
+    "Folder": "Папка"
+  },
+  "Folder name": {
+    "Folder name": ""
+  },
+  "Forward": {
+    "Forward": ""
+  },
+  "Fun": {
+    "Fun": ""
+  },
+  "GB": {
+    "GB": ""
+  },
+  "Grid view": {
+    "Grid view": ""
+  },
+  "Hibernate": {
+    "Hibernate": "Хибернация"
+  },
+  "Hide details": {
+    "Hide details": ""
+  },
+  "Hide keyboard": {
+    "Hide keyboard": ""
+  },
+  "Hide password": {
+    "Hide password": ""
+  },
+  "Hide preview": {
+    "Hide preview": ""
+  },
+  "Hold longer to confirm": {
+    "Hold longer to confirm": "Задръжте по-дълго за потвърждение"
+  },
+  "Hold to confirm (%1 ms)": {
+    "Hold to confirm (%1 ms)": "Задръжте за потвърждение (%1 мс)"
+  },
+  "Hold to confirm (%1s)": {
+    "Hold to confirm (%1s)": "Задръжте за потвърждение (%1s)"
+  },
+  "Home": {
+    "Home": ""
+  },
+  "Host": {
+    "Host": "Хост"
+  },
+  "Hour": {
+    "Hour": ""
+  },
+  "Increase": {
+    "Increase": ""
+  },
+  "Inverse Surface": {
+    "Inverse Surface": ""
+  },
+  "Jump to a folder you visited": {
+    "Jump to a folder you visited": ""
+  },
+  "Last used": {
+    "Last used": ""
+  },
+  "List view": {
+    "List view": ""
+  },
+  "Location": {
+    "Location": "Местоположение"
+  },
+  "Log Out": {
+    "Log Out": "Излизане"
+  },
+  "MB": {
+    "MB": ""
+  },
+  "Match": {
+    "Match": ""
+  },
+  "Maximize": {
+    "Maximize": "Максимизиране"
+  },
+  "Media": {
+    "Media": "Мултимедия"
+  },
+  "Minimize": {
+    "Minimize": "Минимизиране"
+  },
+  "Minute": {
+    "Minute": ""
+  },
+  "Modified": {
+    "Modified": "Променено"
+  },
+  "Move to Trash": {
+    "Move to Trash": ""
+  },
+  "Name": {
+    "Name": "Име"
+  },
+  "Navigation": {
+    "Navigation": ""
+  },
+  "Nested chip": {
+    "Nested chip": ""
+  },
+  "New folder": {
+    "New folder": ""
+  },
+  "No locations found": {
+    "No locations found": ""
+  },
+  "No matches": {
+    "No matches": "Няма съвпадения"
+  },
+  "Nothing is at this location": {
+    "Nothing is at this location": ""
+  },
+  "Numbers": {
+    "Numbers": ""
+  },
+  "OK": {
+    "OK": "Добре"
+  },
+  "Open": {
+    "Open": "Отваряне"
+  },
+  "Open in large view": {
+    "Open in large view": ""
+  },
+  "Original location": {
+    "Original location": ""
+  },
+  "Overwrite": {
+    "Overwrite": ""
+  },
+  "Owner": {
+    "Owner": ""
+  },
+  "PM": {
+    "PM": ""
+  },
+  "Permissions": {
+    "Permissions": ""
+  },
+  "Power Off": {
+    "Power Off": "Изключване"
+  },
+  "Power Options": {
+    "Power Options": ""
+  },
+  "Primary Container": {
+    "Primary Container": "Основен контейнер"
+  },
+  "Quick Access": {
+    "Quick Access": ""
+  },
+  "Reboot": {
+    "Reboot": "Рестартиране"
+  },
+  "Refresh": {
+    "Refresh": "Опресняване"
+  },
+  "Rename": {
+    "Rename": "Преименуване"
+  },
+  "Reset to default": {
+    "Reset to default": "Възстановяване по подразбиране"
+  },
+  "Restore": {
+    "Restore": "Възстановяване"
+  },
+  "Review changes": {
+    "Review changes": ""
+  },
+  "Saturation %1%, brightness %2%": {
+    "Saturation %1%, brightness %2%": ""
+  },
+  "Save": {
+    "Save": "Запазване"
+  },
+  "Search for a location...": {
+    "Search for a location...": ""
+  },
+  "Search...": {
+    "Search...": "Търсене..."
+  },
+  "Searching...": {
+    "Searching...": ""
+  },
+  "Secondary Container": {
+    "Secondary Container": "Вторичен контейнер"
+  },
+  "Select File": {
+    "Select File": "Избор на файл"
+  },
+  "Select all": {
+    "Select all": ""
+  },
+  "Select time": {
+    "Select time": ""
+  },
+  "Shift": {
+    "Shift": ""
+  },
+  "Show details": {
+    "Show details": ""
+  },
+  "Show hidden files": {
+    "Show hidden files": ""
+  },
+  "Show password": {
+    "Show password": ""
+  },
+  "Size": {
+    "Size": "Размер"
+  },
+  "Sort By": {
+    "Sort By": "Подреждане по"
+  },
+  "Space": {
+    "Space": ""
+  },
+  "Status": {
+    "Status": "Състояние"
+  },
+  "Surface": {
+    "Surface": "Повърхност"
+  },
+  "Surface Container": {
+    "Surface Container": "Контейнер на повърхността"
+  },
+  "Surface High": {
+    "Surface High": "Surface High"
+  },
+  "Surface Highest": {
+    "Surface Highest": "Surface Highest"
+  },
+  "Suspend": {
+    "Suspend": "Приспиване"
+  },
+  "Switch User": {
+    "Switch User": "Смяна на потребител"
+  },
+  "Switch to clock": {
+    "Switch to clock": ""
+  },
+  "Switch to text input": {
+    "Switch to text input": ""
+  },
+  "System": {
+    "System": "Система"
+  },
+  "TB": {
+    "TB": ""
+  },
+  "Tertiary Container": {
+    "Tertiary Container": "Третичен контейнер"
+  },
+  "This folder could not be opened": {
+    "This folder could not be opened": ""
+  },
+  "This folder is empty": {
+    "This folder is empty": ""
+  },
+  "This folder no longer exists": {
+    "This folder no longer exists": ""
+  },
+  "This item already exists": {
+    "This item already exists": ""
+  },
+  "This item cannot be moved here directly": {
+    "This item cannot be moved here directly": ""
+  },
+  "This item could not be handled": {
+    "This item could not be handled": ""
+  },
+  "This item is in use": {
+    "This item is in use": ""
+  },
+  "This item no longer exists": {
+    "This item no longer exists": ""
+  },
+  "This kind of location is not supported": {
+    "This kind of location is not supported": ""
+  },
+  "Today, %1": {
+    "Today, %1": ""
+  },
+  "Tooltip": {
+    "Tooltip": ""
+  },
+  "Type": {
+    "Type": "Тип"
+  },
+  "Type a path, ~ or an address such as sftp://host": {
+    "Type a path, ~ or an address such as sftp://host": ""
+  },
+  "Unknown": {
+    "Unknown": "Неизвестно"
+  },
+  "Use this folder": {
+    "Use this folder": ""
+  },
+  "Use ~ for your own home folder or type the full path": {
+    "Use ~ for your own home folder or type the full path": ""
+  },
+  "Workspace": {
+    "Workspace": "Работно пространство"
+  },
+  "Yesterday, %1": {
+    "Yesterday, %1": ""
+  },
+  "You do not have permission to do this": {
+    "You do not have permission to do this": ""
+  },
+  "You do not have permission to view this folder": {
+    "You do not have permission to view this folder": ""
+  },
+  "kB": {
+    "kB": ""
+  }
+}

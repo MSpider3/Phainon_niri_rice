@@ -121,7 +121,6 @@ This is built on the DMS 2.2 interface (the `dms-git` build). On another DMS ver
 - **"Clear all" also wipes saved history.** In the messages view it dismisses the open notifications and deletes the ones DMS saved to its history. There is no undo.
 - **Message bodies show one line.** Longer notifications are cut off in the messages view; open the app to read the rest.
 - **Your location shows in two views.** The weather view names your city (DMS looks it up from your IP) and the time view shows your time zone. Mind that before you share screenshots.
-- **Screen time colours leak into DMS Settings.** The weekly chart takes the form's colours, and DMS Settings' screen time page uses the same chart, so it shows them there too.
 - **Not everything has been seen on screen.** The lock screen's golden-blood marks (Khaslana) were only checked in code, not on a real lock.
 - **The sandbox can crash after many reloads.** The nested test copy (`dev/run-nested.sh`) crashed once after a long run of hot reloads and went blank. Close it and start it again.
 - **GTK windows only go so far.** GTK can't draw cut corners or torn edges, so apps and file pickers get the form's colours, title font, borders and corners, not the shell's exact shapes. A GTK app that's already open keeps the old form's look until you reopen it. DMS's own file browser (used in DMS Settings) is the one drawn exactly like the mockup.

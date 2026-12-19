@@ -492,6 +492,7 @@ StyledRect {
             text: root.labelText
             font.pixelSize: root.outlined ? root.font.pixelSize : Style.fontSizeSmall
             scale: fieldLabel.textScale
+            renderType: root.outlined && resolvedRenderType === Text.NativeRendering ? Text.QtRendering : resolvedRenderType
             transformOrigin: I18n.isRtl ? Item.Right : Item.Left
             color: root.outlined ? root.labelColor : root.cf ? (root.inputFocused ? root.cfLabel : root.cfMuted) : root.inputFocused ? Style.primary : Style.onSurfaceVariant
             wrapMode: Text.NoWrap

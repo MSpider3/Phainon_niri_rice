@@ -1,0 +1,149 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell.Wayland
+import qs.Common
+import qs.Modals.Clipboard
+import qs.Modals.Common
+import qs.Services
+import qs.Widgets
+
+DPopout {
+    id: root
+
+    layerNamespace: "dms:clipboard-popout"
+
+    property var parentWidget: null
+    property var triggerScreen: null
+    property string activeTab: "recents"
+
+    readonly property bool clipboardAvailable: ClipboardService.clipboardAvailable
+    readonly property int pinnedCount: ClipboardService.pinnedCount
+    readonly property var confirmDialog: clearConfirmDialog
+    readonly property var modalFocusScope: contentLoader.item ?? null
+
+    function show() {
+        open();
+    }
+
+    function releaseTextInputFocus() {
+        contentLoader.item?.releaseTextInputFocus();
+    }
+
+    function hide() {
+        releaseTextInputFocus();
+        Qt.callLater(function () {
+            root.close();
+        });
+    }
+
+    function clearAll() {
+        ClipboardService.clearAll();
+    }
+
+    popupWidth: ClipboardConstants.popoutWidth
+    popupHeight: ClipboardConstants.popoutHeight
+    triggerWidth: 55
+    positioning: ""
+    screen: triggerScreen
+    shouldBeVisible: false
+    contentHandlesKeys: true
+
+    function focusInitial() {
+        const history = contentLoader.item;
+        const searchField = history?.searchField;
+        if (searchField?.enabled) {
+            searchField.forceActiveFocus();
+            return;
+        }
+        history?.forceActiveFocus();
+    }
+
+    onBackgroundClicked: hide()
+
+    onShouldBeVisibleChanged: {
+        if (!shouldBeVisible) {
+            releaseTextInputFocus();
+            return;
+        }
+        Qt.callLater(function () {
+            if (!root.shouldBeVisible) {
+                return;
+            }
+            if (contentLoader.item) {
+                contentLoader.item.activeTab = activeTab;
+                contentLoader.item.resetState();
+            }
+            if (root.clipboardAvailable) {
+                ClipboardService.refresh();
+            }
+            if (contentLoader.item?.searchField) {
+                contentLoader.item.searchField.text = "";
+            }
+        });
+    }
+
+    onPopoutClosed: {
+        if (contentLoader.item) {
+            contentLoader.item.resetState();
+        }
+    }
+
+    Ref {
+        service: ClipboardService
+        active: root.shouldBeVisible
+    }
+
+    ConfirmModal {
+        id: clearConfirmDialog
+        confirmButtonText: I18n.tr("Clear All")
+        useOverlayLayer: true
+        onShouldBeVisibleChanged: {
+            if (shouldBeVisible) {
+                root.customKeyboardFocus = WlrKeyboardFocus.None;
+                return;
+            }
+            root.customKeyboardFocus = null;
+            Qt.callLater(function () {
+                if (!root.shouldBeVisible) {
+                    return;
+                }
+                root.focusInitial();
+            });
+        }
+        Connections {
+            target: clearConfirmDialog.modalFocusScope.Keys
+            function onPressed(event) {
+                const dialog = clearConfirmDialog.contentLoader.item?.dialog;
+                if (!clearConfirmDialog.shouldBeVisible || event.key !== Qt.Key_Backtab || !dialog) {
+                    return;
+                }
+                dialog.selectedButton = 1 - dialog.selectedButton;
+                dialog.keyboardNavigation = true;
+                dialog.focusSelection();
+                event.accepted = true;
+            }
+        }
+    }
+
+    content: Component {
+        ClipboardHistoryContent {
+            LayoutMirroring.enabled: I18n.isRtl
+            LayoutMirroring.childrenInherit: true
+
+            surfaceHost: root
+            transientSurfaceTracker: root.transientSurfaceTracker
+            popout: true
+            clearConfirmDialog: clearConfirmDialog
+            onCloseRequested: root.hide()
+            onInstantCloseRequested: root.hide()
+
+            Component.onCompleted: {
+                activeTab = root.activeTab;
+                if (root.shouldBeVisible) {
+                    forceActiveFocus();
+                }
+            }
+        }
+    }
+}

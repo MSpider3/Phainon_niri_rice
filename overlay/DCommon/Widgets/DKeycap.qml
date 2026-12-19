@@ -9,18 +9,18 @@ Rectangle {
 
     property alias text: label.text
     property alias reserveText: label.reserveText
-    property color textColor: Style.secondary
+    property color textColor: Style.surfaceText
 
-    readonly property real bevelDepth: Style.outlineWidthFocused
     // Coreflame: Phainon paper key with a ledge, Khaslana plate with a red offset, Reaver a skewed slab.
     readonly property bool cf: Shell.Form.active
     readonly property bool kh: Shell.Form.khaslana
+    readonly property real ledge: Shell.Form.phainon ? Style.outlineWidthFocused : 0
     readonly property real offset: kh ? 2 : 0
 
     implicitWidth: Math.max(Math.ceil(label.reservedWidth) + Style.spacingS * 2, implicitHeight) + offset
     implicitHeight: Math.round(label.font.pixelSize * 2) + offset
-    radius: !cf ? Style.cornerRadiusXS : (Shell.Form.phainon ? 8 : 0)
-    color: !cf ? Style.outlineVariant : (Shell.Form.phainon ? "#DCCDA6" : "transparent")
+    radius: !cf ? Style.cornerRadiusS : (Shell.Form.phainon ? 8 : 0)
+    color: !cf ? Style.chipSurfaceNested : (Shell.Form.phainon ? "#DCCDA6" : "transparent")
 
     Rectangle {
         visible: root.kh
@@ -64,12 +64,12 @@ Rectangle {
 
     Rectangle {
         anchors.fill: parent
-        anchors.bottomMargin: root.kh ? root.offset : (root.cf && Shell.Form.reaver ? 0 : root.bevelDepth)
+        anchors.bottomMargin: root.offset + root.ledge
         anchors.rightMargin: root.offset
         radius: root.radius
-        color: !root.cf ? Style.chipSurface : (Shell.Form.reaver ? "transparent" : (root.kh ? "#160D10" : "#FBF9F3"))
-        border.width: root.cf && Shell.Form.reaver ? 0 : Style.outlineWidth
-        border.color: !root.cf ? Style.outlineVariant : (root.kh ? "#E0B04A" : "#C8B27E")
+        color: root.kh ? "#160D10" : (Shell.Form.phainon ? "#FBF9F3" : "transparent")
+        border.width: root.kh || Shell.Form.phainon ? Style.outlineWidth : 0
+        border.color: root.kh ? "#E0B04A" : "#C8B27E"
 
         NumericText {
             id: label

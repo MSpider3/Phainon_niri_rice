@@ -25,6 +25,9 @@ FocusScope {
     property var optionIconMap: ({})
     property var optionImageMap: ({})
     property var optionColorMap: ({})
+    // Option key to font token or family, to preview fonts in the menu.
+    // The menu is sized in the UI font: an icon font would widen it, and opening would load every font.
+    property var optionFontMap: ({})
     // Handlers can fire mid-initialisation before this has a value, so rebuild from it, not from its inputs
     readonly property var optionKeys: {
         if (Array.isArray(optionValues) && optionValues.length > 0)
@@ -118,6 +121,13 @@ FocusScope {
         return fzfFinder.find(searchQuery).map(r => r.item);
     }
 
+    property string typeaheadQuery: ""
+    Timer {
+        id: typeaheadTimer
+        interval: 600
+        onTriggered: root.typeaheadQuery = ""
+    }
+
     onMenuOpenChanged: {
         if (!menuOpen)
             transientSurfaceTracker?.setActive(root, false, null);
@@ -142,17 +152,52 @@ FocusScope {
         return Math.min(Math.max(fieldWidth, widestOptionWidth()), Math.max(fieldWidth, windowWidth));
     }
 
-    FontMetrics {
+    // Widest label of the metrics below, written only by measureOptions() so menuWidth binds to none of them
+    property real optionTextWidth: 0
+
+    function measureOptions() {
+        let widest = 0;
+        for (let i = 0; i < optionMetrics.count; i++)
+            widest = Math.max(widest, optionMetrics.objectAt(i)?.rowWidth ?? 0);
+        optionTextWidth = widest;
+    }
+
+    // One off-scene Text per key, laid out like a UI-font row: render type, ligatures, fallback glyphs, ink overhang
+    Instantiator {
         id: optionMetrics
-        font.family: Style.fontFor("ui")
-        font.pixelSize: Style.fontSizeMedium
-        font.weight: Style.fontWeightMedium
+        model: root.optionKeys
+        // Only measure while menuWidth reads them, so closed dropdowns (font pickers) hold no metrics
+        active: !root.clampMenuWidth && (root.menuOpen || root.menuVisible)
+        // Once per rebuild, synchronously, so the first open is positioned with the right width
+        onObjectAdded: index => {
+            if (index === root.optionKeys.length - 1)
+                root.measureOptions();
+        }
+        delegate: StyledText {
+            id: optionMetric
+            required property var modelData
+            // The current row renders Medium, the others Regular: fit the wider so no UI-font row elides and selecting never resizes the menu
+            readonly property real rowWidth: Math.max(implicitWidth, regularMetric.implicitWidth)
+            font.pixelSize: Style.fontSizeMedium
+            font.weight: Style.fontWeightMedium
+            wrapMode: Text.NoWrap
+            text: root.labelOf(modelData)
+            // A relabel while open moves every width in place: measure once after all of them
+            onRowWidthChanged: Qt.callLater(root.measureOptions)
+
+            StyledText {
+                id: regularMetric
+                font.pixelSize: optionMetric.font.pixelSize
+                font.weight: Style.fontWeight
+                wrapMode: Text.NoWrap
+                text: optionMetric.text
+            }
+        }
     }
 
     function widestOptionWidth() {
-        let textWidth = 0;
-        for (const key of root.optionKeys)
-            textWidth = Math.max(textWidth, optionMetrics.advanceWidth(root.labelOf(key)));
+        // Emptying the model removes the metrics without a rebuild that measures again
+        const textWidth = root.optionKeys.length > 0 ? root.optionTextWidth : 0;
         let leading = 0;
         if (Object.keys(root.optionColorMap ?? {}).length > 0)
             leading += Style.iconSizeSmall + Style.spacingS;
@@ -202,12 +247,39 @@ FocusScope {
         scrollMenuTo(selectedIndex, ListView.Contain);
     }
 
+    function commitOption(option) {
+        root.currentValue = option;
+        root.closeDropdownMenu();
+        root.valueChanged(option);
+    }
+
     function selectCurrent() {
         if (selectedIndex < 0 || selectedIndex >= filteredOptions.length)
             return;
-        root.currentValue = filteredOptions[selectedIndex];
-        root.valueChanged(filteredOptions[selectedIndex]);
-        root.closeDropdownMenu();
+        commitOption(filteredOptions[selectedIndex]);
+    }
+
+    function jumpToTypedItem(text) {
+        if (root.enableFuzzySearch || !text || text.length === 0)
+            return;
+
+        root.typeaheadQuery += text;
+        typeaheadTimer.restart();
+
+        const index = root.optionKeys.findIndex(key =>
+            root.labelOf(key).toLocaleLowerCase().startsWith(root.typeaheadQuery)
+        );
+
+        if (index < 0)
+            return;
+
+        root.selectedIndex = index;
+        root.scrollMenuTo(index, ListView.Contain);
+    }
+
+    function resetTypeaheadQuery() {
+        root.typeaheadQuery = "";
+        typeaheadTimer.stop();
     }
 
     function positionMenuInHost() {
@@ -273,6 +345,8 @@ FocusScope {
             root.menuOpen = false;
             return;
         }
+
+        root.resetTypeaheadQuery();
 
         closeTimer.stop();
         root.menuClosing = false;
@@ -527,11 +601,9 @@ FocusScope {
             property bool opensUpwards: false
 
             function scrollTo(index, mode) {
-                if (mode === ListView.Contain) {
-                    listView.revealIndex(index);
-                    return;
-                }
-                listView.positionViewAtIndex(index, mode);
+                if (mode !== ListView.Contain)
+                    listView.positionViewAtIndex(index, mode);
+                listView.revealIndex(index);
             }
 
             function focusInput() {
@@ -606,6 +678,18 @@ FocusScope {
                         root.selectCurrent();
                         event.accepted = true;
                         return;
+                    }
+
+                    const blockedModifiers = Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier;
+                    const isControlCharacter = character => /[\x00-\x1f\x7f]/.test(character);
+                    if (!root.enableFuzzySearch
+                            && !(event.modifiers & blockedModifiers)
+                            && event.text
+                            && event.text.length > 0
+                            && !isControlCharacter(event.text)) {
+                        const lowercaseKey = event.text.toLocaleLowerCase();
+                        root.jumpToTypedItem(lowercaseKey);
+                        event.accepted = true;
                     }
                 }
             }
@@ -802,11 +886,7 @@ FocusScope {
                                 Accessible.role: Accessible.ListItem
                                 Accessible.name: root.labelOf(modelData)
                                 Accessible.selected: isCurrentValue
-                                onClicked: {
-                                    root.currentValue = modelData;
-                                    root.valueChanged(modelData);
-                                    root.closeDropdownMenu();
-                                }
+                                onClicked: root.commitOption(modelData)
 
                                 required property var modelData
                                 required property int index
@@ -923,6 +1003,7 @@ FocusScope {
                                     StyledText {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: root.cfLabel(root.labelOf(delegateRoot.modelData))
+                                        fontToken: root.optionFontMap[delegateRoot.modelData] ?? "ui"
                                         font.pixelSize: Style.fontSizeMedium
                                         color: delegateRoot.contentColor
                                         font.weight: delegateRoot.isCurrentValue ? Style.fontWeightMedium : Style.fontWeight

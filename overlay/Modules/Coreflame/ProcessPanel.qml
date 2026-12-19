@@ -360,20 +360,9 @@ PanelWindow {
                         onPicked: index => mon.currentTab = index
                     }
 
-                    ProcessSystemHeader {
-                        Layout.fillWidth: true
-                        visible: mon.currentTab === 0 && !Form.active
-                    }
-
-                    ProcessSummary {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: false
-                        visible: mon.currentTab === 0 && !Form.active
-                    }
-
                     GridLayout {
                         Layout.fillWidth: true
-                        visible: mon.currentTab === 0 && Form.active
+                        visible: mon.currentTab === 0
                         columns: Form.reaver ? 1 : 2
                         columnSpacing: Form.khaslana ? 6 : 12
                         rowSpacing: 6
@@ -460,7 +449,6 @@ PanelWindow {
                             onWantedChanged: if (wanted) active = true
                             sourceComponent: ProcessesView {
                                 active: mon.settled && mon.currentTab === 0
-                                fullList: true
                                 searchText: mon.searchText
                                 expandedPid: mon.expandedPid
                                 contextMenu: contextMenu

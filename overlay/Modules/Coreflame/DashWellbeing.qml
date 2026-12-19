@@ -387,7 +387,7 @@ DashSheet {
                     width: parent.width
                     height: 32
 
-                    CcAppIcon {
+                    AppIcon {
                         id: icon
                         anchors.verticalCenter: parent.verticalCenter
                         appId: row.appId

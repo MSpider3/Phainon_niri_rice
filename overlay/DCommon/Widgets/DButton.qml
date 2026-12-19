@@ -36,6 +36,7 @@ StyledButton {
         }
         return danger ? Style.onError : Style.buttonText;
     }
+    property color iconColor: textColor
     property color focusRingColor: Style.focusRingColor
     property int buttonHeight: Style.buttonHeightS
     readonly property real labelSize: buttonHeight >= Style.buttonHeightM ? Style.fontSizeLarge : Style.fontSizeMedium
@@ -209,7 +210,7 @@ StyledButton {
             DIcon {
                 name: root.iconName
                 size: root.iconSize
-                color: root.cf && Shell.Form.phainon && !root.cfMain ? root.cfDim("#A87A22") : root.contentColor
+                color: root.cf && Shell.Form.phainon && !root.cfMain ? root.cfDim("#A87A22") : root.cf ? root.contentColor : root.enabled ? root.iconColor : Style.onSurface_38
                 visible: !root.busy
             }
             Loader {

@@ -12,8 +12,8 @@ DFloatingWindow {
     // Coreflame: the dialog draws the form's frame itself
     surfaceColor: Form.active ? "transparent" : Theme.floatingWindowSurface
     title: I18n.tr("Rename Workspace")
-    minimumSize: Qt.size(400, renameDialog.implicitHeight)
-    maximumSize: Qt.size(400, renameDialog.implicitHeight)
+    minimumSize: fittedMinimumSize(400, renameDialog.implicitHeight)
+    maximumSize: minimumSize
     implicitWidth: minimumSize.width
     implicitHeight: minimumSize.height
     visible: false

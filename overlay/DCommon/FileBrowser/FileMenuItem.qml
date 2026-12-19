@@ -15,12 +15,26 @@ StyledButton {
     property bool danger: false
     property bool highlighted: false
     property string shortcutText: ""
+    // whether each edge ends the menu, ends a section or meets another row
+    property int topEdge: FileMenuRows.Inner
+    property int bottomEdge: FileMenuRows.Inner
+    property real topRadius: rowContainer?.radiusFor(topEdge) ?? Style.cornerRadiusS
+    property real bottomRadius: rowContainer?.radiusFor(bottomEdge) ?? Style.cornerRadiusS
 
     readonly property bool hasLeadingIcon: appIcon !== "" || iconName !== ""
+
+    readonly property FileMenuRows rowContainer: {
+        for (let item = parent; item; item = item.parent) {
+            if (item instanceof FileMenuRows)
+                return item;
+        }
+        return null;
+    }
 
     // Coreflame: the form's ink and picked row
     readonly property bool cf: Shell.Form.active
     readonly property bool lit: enabled && (hovered || highlighted)
+    readonly property real cfRadius: Shell.Form.phainon ? height / 2 : 0
     readonly property color contentColor: {
         if (!enabled)
             return cf ? Shell.Theme.withAlpha(ink.muted, 0.5) : Style.onSurface_38;
@@ -44,8 +58,14 @@ StyledButton {
 
     width: parent?.width ?? 0
     implicitHeight: Style.menuRowHeight
-    radius: cf ? (Shell.Form.phainon ? height / 2 : 0) : Style.cornerRadiusS
+    topLeftRadius: cf ? cfRadius : topRadius
+    topRightRadius: cf ? cfRadius : topRadius
+    bottomLeftRadius: cf ? cfRadius : bottomRadius
+    bottomRightRadius: cf ? cfRadius : bottomRadius
     color: "transparent"
+
+    onRowContainerChanged: rowContainer?.scheduleEdges()
+    onVisibleChanged: rowContainer?.scheduleEdges()
 
     Cf.CfPick {
         anchors.fill: parent
@@ -62,7 +82,10 @@ StyledButton {
     FocusRing {
         visible: root.visualFocus
         anchors.margins: Style.focusRingWidth / 2
-        radius: Math.max(0, root.radius - Style.focusRingWidth / 2)
+        topLeftRadius: Math.max(0, root.topRadius - Style.focusRingWidth / 2)
+        topRightRadius: Math.max(0, root.topRadius - Style.focusRingWidth / 2)
+        bottomLeftRadius: Math.max(0, root.bottomRadius - Style.focusRingWidth / 2)
+        bottomRightRadius: Math.max(0, root.bottomRadius - Style.focusRingWidth / 2)
     }
 
     Row {

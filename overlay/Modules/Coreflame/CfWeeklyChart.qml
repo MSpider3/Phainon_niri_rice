@@ -354,7 +354,7 @@ DCard {
                                     NumberAnimation {
                                         duration: DashMetrics.fadeDuration
                                         easing.type: Easing.BezierSpline
-                                        easing.bezierCurve: Theme.expressiveCurves.standard
+                                        easing.bezierCurve: Theme.expressiveCurves.expressiveEffects
                                     }
                                 }
                             }

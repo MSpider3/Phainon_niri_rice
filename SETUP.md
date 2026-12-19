@@ -9,7 +9,7 @@ This guide takes you from a working niri + DankMaterialShell desktop to the full
 | Needed | Why |
 |---|---|
 | **niri** | the compositor |
-| **DMS 2.2** (the `dms-git` package, build `v2.2-5861`), running as the `dms` systemd user service (the normal DMS install) | the rice is a new face for that DMS interface; other DMS versions may not load it |
+| **DMS 2.2** (the `dms-git` package, build `v2.2-6126`), running as the `dms` systemd user service (the normal DMS install) | the rice is a new face for that DMS interface; other DMS versions may not load it |
 | `git`, `rsync`, `python3`, `curl`, `tar` | used by the scripts |
 | PipeWire (`pw-play`) | the form-change sounds |
 
@@ -214,7 +214,7 @@ Any of these returns you to stock DMS with the theme, wallpaper cycling, icons, 
 | `install.sh` | install (start here), `update`, and `build` (assemble the shell from `vendor/` + `overlay/`) |
 | `coreflame.sh` | `on`, `off`, `status`, `apps`, `selftest` |
 | `overlay/` | everything the rice adds or changes in the DMS interface |
-| `vendor/dms-2.2-5861/` | untouched stock DMS interface it builds on (git build `98a936df` with its `dux-qml-common` library) |
+| `vendor/dms-2.2-6126/` | untouched stock DMS interface it builds on (git build `6a66dd9d` with its `dux-qml-common` library) |
 | `dms-config/` | the Coreflame theme and form-switch plugin |
 | `tools/icons.sh` | icon, folder, cursor and GTK theme packs |
 | `tools/guard.sh` | the safety net (installed to `~/.config/coreflame/`) |

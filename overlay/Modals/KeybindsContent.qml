@@ -364,7 +364,7 @@ FocusScope {
                 spacing: 4
 
                 Repeater {
-                    model: entry.isBind ? (entry.bind.keyCombos || (entry.bind.key ? [KeyUtils.formatKeyTokens(entry.bind.key, KeybindsService.modKey, KeybindsService.modSymbol)] : [])) : []
+                    model: entry.isBind ? (entry.bind.keyCombos || (entry.bind.key ? [KeyUtils.formatKeyTokens(entry.bind.key, KeybindsService.modKey, KeybindsService.modSymbol, content.modifierStyle)] : [])) : []
 
                     Row {
                         id: combo
@@ -586,6 +586,8 @@ FocusScope {
             return "swap_horiz";
         if (lower.includes("screenshot") || lower.includes("capture"))
             return "screenshot_region";
+        if (lower.includes("screen sharing"))
+            return "screen_share";
         if (lower.includes("overview"))
             return "overview";
         if (lower.includes("monitor") || lower.includes("display"))
@@ -1072,6 +1074,7 @@ FocusScope {
             // Bottom Settings Row for Keycap Modifier Style (Windows vs Mac)
             Column {
                 id: sidebarFooter
+                visible: !content.cf
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom

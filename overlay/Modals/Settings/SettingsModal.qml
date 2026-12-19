@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import qs.Common
@@ -37,18 +39,31 @@ DFloatingWindow {
     readonly property alias focusPane: contentFocusScope.activePane
     property string currentPage: "personalization"
     property var pageHistory: []
+    property var tabHistory: []
+    property var forwardHistory: []
     readonly property int currentTabIndex: SettingsTabs.tabIndexForPage(currentPage)
     readonly property string currentParentId: SettingsTabs.parentOf(currentPage)
     readonly property string activeCategoryId: currentParentId || currentPage
     readonly property bool isPluginPage: SettingsTabs.isPluginPage(currentPage)
-    readonly property bool canGoBack: pageHistory.length > 0 || (currentParentId !== "" && (isPluginPage || SettingsTabs.visibleLeaves(currentParentId).length > 1 || !!SettingsTabs.page(currentParentId)?.hubHeader))
+    readonly property bool canGoUp: currentParentId !== "" && (isPluginPage || SettingsTabs.visibleLeaves(currentParentId).length > 1 || !!SettingsTabs.page(currentParentId)?.hubHeader)
+    // Tab history is for the mouse Back button only; the header arrow means there is a page above this one
+    readonly property bool canGoBack: pageHistory.length > 0 || canGoUp
     property bool shouldHaveFocus: visible
     property bool allowFocusOverride: false
     property bool shouldBeVisible: false
     readonly property bool readyToMap: shouldBeVisible && content.currentPageSettled
     readonly property bool searchFocused: sidebar.searchFocused
-    property bool isCompactMode: width < SettingsMetrics.compactBreakpoint
-    property bool menuVisible: !isCompactMode
+    property bool isCompactMode: width < SettingsMetrics.splitBreakpoint
+    // Compositor title bars replace any chrome of our own, so the layout applies only while DMS decorates
+    readonly property string chromeLayout: {
+        if (!windowControls.ownDecorations)
+            return "integrated";
+        const layout = SettingsData.settingsWindowLayout;
+        return layout === "handle" || layout === "hidden" ? layout : "integrated";
+    }
+    readonly property bool closesOnEscape: chromeLayout === "hidden"
+    property bool menuVisible: false
+    property real menuReveal: 0
     property string keybindSearchQuery: ""
 
     signal closingModal
@@ -86,7 +101,9 @@ DFloatingWindow {
         if (!resolved)
             return false;
         const backPage = SettingsTabs.page(resolved)?.backPage;
+        forwardHistory = [];
         pageHistory = backPage ? [backPage] : [];
+        content.keyboardNavigation = contentFocusScope.keyboardDriven();
         currentPage = resolved;
         return true;
     }
@@ -97,6 +114,7 @@ DFloatingWindow {
         if (!resolved || resolved === currentPage)
             return false;
         content.rememberFocus();
+        forwardHistory = [];
         pageHistory = pageHistory.concat([currentPage]);
         currentPage = resolved;
         focusCurrentPage(keyboard);
@@ -112,6 +130,15 @@ DFloatingWindow {
     }
 
     function goBack(keyboard = contentFocusScope.keyboardDriven()) {
+        if (pageHistory.length === 0 && tabHistory.length === 0 && !currentParentId)
+            return;
+        forwardHistory = forwardHistory.concat([
+            {
+                "page": currentPage,
+                "history": pageHistory,
+                "tabs": tabHistory
+            }
+        ]);
         if (pageHistory.length > 0) {
             const history = pageHistory.slice();
             const target = history.pop();
@@ -120,9 +147,24 @@ DFloatingWindow {
             focusCurrentPage(keyboard);
             return;
         }
-        if (!currentParentId)
+        if (!canGoUp && tabHistory.length > 0) {
+            currentPage = tabHistory[tabHistory.length - 1];
+            tabHistory = tabHistory.slice(0, -1);
+            focusCurrentPage(keyboard);
             return;
+        }
         currentPage = currentParentId;
+        focusCurrentPage(keyboard);
+    }
+
+    function goForward(keyboard = contentFocusScope.keyboardDriven()) {
+        const state = forwardHistory[forwardHistory.length - 1];
+        if (!state)
+            return;
+        forwardHistory = forwardHistory.slice(0, -1);
+        pageHistory = state.history;
+        tabHistory = state.tabs;
+        currentPage = state.page;
         focusCurrentPage(keyboard);
     }
 
@@ -198,14 +240,20 @@ DFloatingWindow {
 
     objectName: "settingsModal"
     title: I18n.tr("Settings", "settings window title")
-    minimumSize: Qt.size(SettingsMetrics.windowMinWidth, SettingsMetrics.windowMinHeight)
-    implicitWidth: SettingsMetrics.windowWidth
-    implicitHeight: heightWithin(SettingsMetrics.windowHeight, SettingsMetrics.pagePaddingH * 2 + Theme.spacingL)
+    minimumSize: fittedMinimumSize(SettingsMetrics.windowMinWidth, SettingsMetrics.windowMinHeight)
+    implicitWidth: fittedWidth(SettingsMetrics.windowWidth)
+    implicitHeight: fittedHeight(SettingsMetrics.windowHeight)
     visible: false
     // Coreflame: the form's frame (CfFrame below) replaces the stock window surface
     surfaceColor: Form.active ? "transparent" : Theme.floatingWindowSurface
 
     onClosed: hide()
+
+    // Hidden has no control to restore a maximized window
+    onChromeLayoutChanged: {
+        if (chromeLayout === "hidden" && maximized)
+            maximized = false;
+    }
 
     onReadyToMapChanged: {
         if (readyToMap)
@@ -213,8 +261,21 @@ DFloatingWindow {
     }
 
     onIsCompactModeChanged: {
-        if (!isCompactMode)
-            menuVisible = true;
+        if (isCompactMode)
+            menuVisible = contentFocusScope.activePane === "sidebar";
+        menuRevealAnimation.stop();
+        menuReveal = isCompactMode && menuVisible ? 1 : 0;
+    }
+
+    onMenuVisibleChanged: {
+        const target = menuVisible ? 1 : 0;
+        menuRevealAnimation.stop();
+        if (!isCompactMode || !visible || Theme.reduceMotion) {
+            menuReveal = target;
+            return;
+        }
+        menuRevealAnimation.to = target;
+        menuRevealAnimation.start();
     }
 
     onCurrentPageChanged: {
@@ -225,6 +286,8 @@ DFloatingWindow {
     onVisibleChanged: {
         if (!visible) {
             pageHistory = [];
+            tabHistory = [];
+            forwardHistory = [];
             closingModal();
         } else {
             const revision = contentFocusScope.focusRevision;
@@ -335,7 +398,7 @@ DFloatingWindow {
             x: sidebar.x
             width: sidebar.width
             height: parent.height
-            color: SettingsMetrics.sidebarColor
+            color: SettingsMetrics.windowSidebarColor
             visible: sidebar.visible && color.a > 0
         }
 
@@ -345,20 +408,20 @@ DFloatingWindow {
             x: contentPane.x
             width: contentPane.width
             height: parent.height
-            color: SettingsMetrics.paneColor
+            color: SettingsMetrics.windowPaneColor
 
             Rectangle {
                 anchors.left: parent.left
                 width: Theme.layerOutlineWidth
                 height: parent.height
                 color: Theme.outlineMedium
-                visible: width > 0 && !settingsModal.isCompactMode
+                visible: width > 0 && !settingsModal.isCompactMode && SettingsMetrics.sidebarTwoTone
             }
         }
 
         Column {
             anchors.fill: parent
-            topPadding: titleBar.integrated ? 0 : titleBar.height
+            topPadding: titleBar.fullWidth ? titleBar.height : 0
             spacing: 0
 
             Item {
@@ -461,15 +524,21 @@ DFloatingWindow {
                     id: sidebar
 
                     anchors.left: parent.left
+                    anchors.leftMargin: settingsModal.isCompactMode ? (settingsModal.menuReveal - 1) * body.width : 0
                     width: settingsModal.isCompactMode ? parent.width : sidebar.implicitWidth
                     parentModal: settingsModal
-                    topInset: titleBar.integrated ? SettingsMetrics.paneMargin : 0
-                    visible: !settingsModal.isCompactMode || settingsModal.menuVisible
+                    topInset: titleBar.fullWidth ? 0 : SettingsMetrics.paneMargin
+                    windowDragControls: settingsModal.chromeLayout !== "integrated" ? windowControls : null
+                    windowDoubleClickMaximizes: !settingsModal.closesOnEscape
+                    visible: !settingsModal.isCompactMode || settingsModal.menuReveal > 0
                     currentPage: settingsModal.currentPage
                     activeCategoryId: settingsModal.activeCategoryId
                     onPageAnticipated: pageId => content.anticipate(pageId)
                     onPageRequested: pageId => {
+                        const from = settingsModal.currentPage;
                         settingsModal.setPage(pageId);
+                        if (settingsModal.currentPage !== from)
+                            settingsModal.tabHistory = settingsModal.tabHistory.concat([from]);
                         if (settingsModal.isCompactMode)
                             settingsModal.menuVisible = false;
                     }
@@ -482,20 +551,19 @@ DFloatingWindow {
                     x: {
                         if (!settingsModal.isCompactMode)
                             return I18n.isRtl ? 0 : sidebar.width;
-                        if (!settingsModal.menuVisible)
-                            return 0;
-                        return I18n.isRtl ? -body.width : body.width;
+                        const offset = settingsModal.menuReveal * body.width;
+                        return I18n.isRtl ? -offset : offset;
                     }
                     width: settingsModal.isCompactMode ? body.width : body.width - sidebar.width
                     height: body.height
 
-                    Behavior on x {
-                        enabled: settingsModal.isCompactMode && !Theme.reduceMotion
-                        NumberAnimation {
-                            duration: Theme.expressiveDurations.expressiveDefaultSpatial
-                            easing.type: Easing.BezierSpline
-                            easing.bezierCurve: Theme.expressiveCurves.expressiveDefaultSpatial
-                        }
+                    NumberAnimation {
+                        id: menuRevealAnimation
+                        target: settingsModal
+                        property: "menuReveal"
+                        duration: SettingsMetrics.pageTransitionDuration
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: SettingsMetrics.pageTransitionCurve
                     }
 
                     SettingsContent {
@@ -506,7 +574,8 @@ DFloatingWindow {
                         currentPage: settingsModal.currentPage
                         dialogHost: dialogOverlay
                         windowButtonsReserve: titleBar.ownsPageHeader ? titleBar.buttonsReserve : 0
-                        windowDragControls: titleBar.ownsPageHeader ? windowControls : null
+                        windowDragControls: titleBar.ownsPageHeader || settingsModal.chromeLayout !== "integrated" ? windowControls : null
+                        windowDoubleClickMaximizes: !settingsModal.closesOnEscape
                     }
                 }
             }
@@ -515,13 +584,15 @@ DFloatingWindow {
         DWindowHeader {
             id: titleBar
 
+            readonly property bool shown: settingsModal.chromeLayout === "integrated"
             readonly property bool integrated: !settingsModal.isCompactMode
-            readonly property bool ownsPageHeader: integrated && !compositorDecorated
+            readonly property bool ownsPageHeader: shown && integrated && !compositorDecorated
+            readonly property bool fullWidth: shown && !integrated
 
             anchors.right: parent.right
             y: integrated ? readOnlyBanner.height : 0
             width: integrated ? buttonsReserve : parent.width
-            visible: !integrated || ownsPageHeader
+            visible: fullWidth || ownsPageHeader
             controls: windowControls
             onCloseRequested: settingsModal.hide()
         }
@@ -604,5 +675,102 @@ DFloatingWindow {
     FloatingWindowControls {
         id: windowControls
         targetWindow: settingsModal
+    }
+
+    // Handle layout grip, after the resize edges so the top edge under it moves the window instead
+    Loader {
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: SettingsMetrics.windowGripHitWidth
+        height: SettingsMetrics.windowGripHitHeight
+        active: settingsModal.chromeLayout === "handle"
+
+        sourceComponent: MouseArea {
+            id: grip
+
+            readonly property bool engaged: containsMouse || pressed
+
+            function openMenuFromKeyboard() {
+                windowMenu.openAtItem(grip, grip.width / 2, grip.height, true);
+            }
+
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            hoverEnabled: true
+            activeFocusOnTab: true
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            Accessible.role: Accessible.Grip
+            Accessible.name: settingsModal.title
+            Accessible.focusable: true
+            Accessible.onPressAction: openMenuFromKeyboard()
+            Keys.onPressed: event => {
+                const mods = event.modifiers & ~Qt.KeypadModifier;
+                const plain = mods === Qt.NoModifier;
+                const opens = (plain && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Menu)) || (mods === Qt.ShiftModifier && event.key === Qt.Key_F10);
+                if (!opens)
+                    return;
+                openMenuFromKeyboard();
+                event.accepted = true;
+            }
+            onPressed: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    windowMenu.openAtItem(grip, mouse.x, mouse.y, false);
+                    return;
+                }
+                windowControls.tryStartMove();
+            }
+            onDoubleClicked: mouse => {
+                if (mouse.button === Qt.LeftButton)
+                    windowControls.tryToggleMaximize();
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: grip.engaged ? SettingsMetrics.windowGripActiveWidth : SettingsMetrics.windowGripWidth
+                height: SettingsMetrics.windowGripThickness
+                radius: Theme.fullRadius(width, height)
+                color: grip.engaged ? Theme.surfaceVariantText : Theme.outlineVariant
+
+                FocusRing {
+                    visible: grip.activeFocus
+                }
+
+                Behavior on width {
+                    NumberAnimation {
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastSpatial
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastSpatial
+                    }
+                }
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.reduceMotion ? 0 : Theme.expressiveDurations.expressiveFastEffects
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.expressiveCurves.expressiveFastEffects
+                    }
+                }
+            }
+
+            DContextMenu {
+                id: windowMenu
+
+                keyboardNavigable: true
+                menuItems: [
+                    {
+                        "type": "item",
+                        "text": settingsModal.maximized ? I18n.tr("Restore") : I18n.tr("Maximize"),
+                        "icon": settingsModal.maximized ? "fullscreen_exit" : "fullscreen",
+                        "hidden": !windowControls.canMaximize,
+                        "action": () => windowControls.tryToggleMaximize()
+                    },
+                    {
+                        "type": "item",
+                        "text": I18n.tr("Close"),
+                        "icon": "close",
+                        "action": () => settingsModal.hide()
+                    }
+                ]
+            }
+        }
     }
 }

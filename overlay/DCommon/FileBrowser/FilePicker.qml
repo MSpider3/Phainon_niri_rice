@@ -85,11 +85,18 @@ FocusScope {
     property string _overwriteTarget: ""
     property string _rememberedPath: ""
     property bool _restoring: false
+    property var _replyToken: ({
+            "stale": false
+        })
 
     signal accepted(var paths)
     signal rejected
 
     function reset() {
+        _replyToken.stale = true;
+        _replyToken = {
+            "stale": false
+        };
         const saved = FileBrowserSettings.load(bucket);
         _restoring = true;
         viewMode = saved.viewMode || defaultViewMode;
@@ -207,29 +214,29 @@ FocusScope {
         const target = FilePaths.join(browser.path, name.trim());
         newFolderDialog.opened = false;
         _focusStart();
-        backend.mkdir(target, result => {
+        backend.mkdir(target, _reply(result => {
             if (result.error) {
                 root._error = FileFormat.operationError(result.code, result.error);
                 return;
             }
             browser.navigate(result.path || target);
-        });
+        }));
     }
 
     function renameItem(target, name) {
-        backend.rename(target, name, result => {
+        backend.rename(target, name, _reply(result => {
             if (!result.error)
                 return;
             root._error = FileFormat.operationError(result.code, result.error);
-        });
+        }));
     }
 
     function trashItems(paths) {
-        backend.trash(paths, result => {
+        backend.trash(paths, _reply(result => {
             const failed = result.failed ?? [];
             if (result.error || failed.length > 0)
                 root._error = FileFormat.operationError(result.code ?? failed[0]?.code ?? "", result.error ?? failed[0]?.error ?? "");
-        });
+        }));
     }
 
     function focusSearch() {
@@ -253,7 +260,7 @@ FocusScope {
             _finish([target]);
             return;
         }
-        backend.stat(target, result => {
+        backend.stat(target, _reply(result => {
             if (result.error) {
                 if (result.code === "ENOENT") {
                     root._finish([target]);
@@ -268,7 +275,7 @@ FocusScope {
                 return;
             }
             root._overwriteTarget = target;
-        });
+        }));
     }
 
     function _finish(paths) {
@@ -302,7 +309,7 @@ FocusScope {
             browser.reveal(start);
             return;
         }
-        backend.stat(start, result => {
+        backend.stat(start, _reply(result => {
             if (result.error) {
                 browser.navigate(fallback);
                 return;
@@ -312,7 +319,15 @@ FocusScope {
                 return;
             }
             browser.reveal(start);
-        });
+        }));
+    }
+
+    function _reply(callback) {
+        const token = _replyToken;
+        return result => {
+            if (!token.stale)
+                callback(result);
+        };
     }
 
     function _focusStart() {
@@ -338,7 +353,7 @@ FocusScope {
         case Qt.Key_Return:
         case Qt.Key_Enter:
             {
-                if (!browser.body.activeFocus)
+                if (!browser.body.activeFocus || event.isAutoRepeat)
                     return;
                 const entry = browser.currentEntry;
                 if (entry && browser.selection.count === 1 && browser.selection.contains(entry.path)) {
@@ -401,7 +416,10 @@ FocusScope {
         if (autoReset)
             reset();
     }
-    Component.onDestruction: _rememberPath()
+    Component.onDestruction: {
+        _replyToken.stale = true;
+        _rememberPath();
+    }
     onRejected: _rememberPath()
 
     Connections {
@@ -952,10 +970,6 @@ FocusScope {
             width: parent.width
             outlined: true
             labelText: I18n.tr("Folder name", "label of the name field in the new folder dialog")
-            onAccepted: {
-                if (newFolderDialog.acceptEnabled)
-                    root.createFolder(text);
-            }
         }
 
         actions: [

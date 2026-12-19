@@ -16,13 +16,13 @@ state="${XDG_STATE_HOME:-$HOME/.local/state}/dms"
 fonts="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/coreflame"
 walls="$HOME/Pictures/Phainon"
 
-# The shell: the untouched DMS interface from vendor/ (git build v2.2-5861, commit 98a936df) with overlay/ laid on top. Only
+# The shell: the untouched DMS interface from vendor/ (git build v2.2-6126, commit 6a66dd9d) with overlay/ laid on top. Only
 # files whose content changed are touched, so a running shell reloads once.
 build() {
     dest="${1:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/coreflame}"
     stage="${XDG_CACHE_HOME:-$HOME/.cache}/coreflame-build"
     mkdir -p "$stage" "$dest"
-    rsync -a --delete --chmod=Du=rwx,Dgo=rx,Fu=rwx,Fgo=rx "$here/vendor/dms-2.2-5861/" "$stage/"
+    rsync -a --delete --chmod=Du=rwx,Dgo=rx,Fu=rwx,Fgo=rx "$here/vendor/dms-2.2-6126/" "$stage/"
     rsync -a --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r "$here/overlay/" "$stage/"
     rsync -a --delete --checksum "$stage/" "$dest/"
     echo "Coreflame shell built at $dest"

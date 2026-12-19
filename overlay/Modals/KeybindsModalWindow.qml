@@ -28,9 +28,9 @@ DFloatingWindow {
     // Coreflame: the form's frame is drawn below instead of the plain surface
     surfaceColor: Form.active ? "transparent" : Theme.floatingWindowSurface
     title: I18n.tr("Keybinds")
-    minimumSize: Qt.size(Math.min(560, Screen.width), Math.min(400, Screen.height))
-    implicitWidth: 1000
-    implicitHeight: heightWithin(820, 100)
+    minimumSize: fittedMinimumSize(560, 400)
+    implicitWidth: fittedWidth(1000)
+    implicitHeight: fittedHeight(820)
     visible: false
 
     onVisibleChanged: {

@@ -188,7 +188,6 @@ FocusScope {
         function onUnlockRequested() {
             root.unlocking = true;
             lockerReadyArmed = false;
-            root.passwordEdited("");
             root.unlockRequested();
         }
 

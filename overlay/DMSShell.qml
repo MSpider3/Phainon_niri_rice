@@ -37,7 +37,6 @@ Item {
     }
 
     property bool osdSurfacesLoaded: false
-    property int pendingOsdResumeReloads: 0
     readonly property var notificationPopupScreens: {
         // Coreflame shows incoming notifications in the island.
         if (Form.chrome)
@@ -55,12 +54,6 @@ Item {
         if (!SettingsData.dankIslandEnabled)
             return screens;
         return screens.filter(screen => !SettingsData.dankIslandHandlesSystemOsd(screen));
-    }
-
-    function recreateOsdSurfaces() {
-        OSDManager.currentOSDsByScreen = ({});
-        osdSurfacesLoaded = false;
-        osdSurfaceReloadTimer.restart();
     }
 
     Variants {
@@ -96,7 +89,7 @@ Item {
     }
 
     Loader {
-        active: DesktopWidgetRegistry.editing
+        active: DesktopWidgetRegistry.editing || DesktopWidgetRegistry.restoring || DesktopWidgetRegistry.pendingRestores > 0
         source: "Modules/DesktopWidgetEditor.qml"
     }
 
@@ -267,32 +260,6 @@ Item {
     }
 
     Timer {
-        id: osdResumeRecreateTimer
-        interval: Timing.resumeRecoverySchedule[0]
-        repeat: false
-        onTriggered: {
-            root.recreateOsdSurfaces();
-            root.pendingOsdResumeReloads--;
-
-            if (root.pendingOsdResumeReloads <= 0) {
-                root.pendingOsdResumeReloads = 0;
-                interval = Timing.resumeRecoverySchedule[0];
-                return;
-            }
-
-            interval = Timing.resumeRecoverySchedule[1];
-            restart();
-        }
-    }
-
-    Timer {
-        id: osdSurfaceReloadTimer
-        interval: Timing.settle
-        repeat: false
-        onTriggered: root.osdSurfacesLoaded = true
-    }
-
-    Timer {
         id: osdStartupTimer
         interval: Timing.settleSlow
         repeat: false
@@ -312,7 +279,7 @@ Item {
         PolkitService.polkitAvailable;
         DisplayConfigState.hasOutputBackend;
         PortalService.systemColorScheme;
-        DesktopService.isSystemd;
+        DesktopService.autostartChecking;
         TrashService.count;
         WallpaperCyclingService.cyclingActive;
         ThemeAutoService.active;
@@ -967,16 +934,6 @@ Item {
         }
     }
 
-    Connections {
-        target: SessionService
-
-        function onSessionResumed() {
-            root.pendingOsdResumeReloads = 2;
-            osdResumeRecreateTimer.interval = Timing.resumeRecoverySchedule[0];
-            osdResumeRecreateTimer.restart();
-        }
-    }
-
     ColorPickerModal {
         id: colorPickerModal
 
@@ -1254,6 +1211,29 @@ Item {
     }
 
     LazyLoader {
+        id: inputMethodPopoutLoader
+
+        active: false
+        source: "Modules/DBar/Popouts/InputMethodPopout.qml"
+
+        Component.onCompleted: {
+            PopoutService.inputMethodPopoutLoader = inputMethodPopoutLoader;
+        }
+        onItemChanged: {
+            if (!item)
+                return;
+            PopoutService.inputMethodPopout = item;
+        }
+    }
+
+    Connections {
+        target: inputMethodPopoutLoader.item
+        function onPopoutClosed() {
+            PopoutService.unloadInputMethodPopout();
+        }
+    }
+
+    LazyLoader {
         id: switchUserModalLoader
 
         active: false
@@ -1367,6 +1347,12 @@ Item {
         }
     }
 
+    LazyLoader {
+        active: ConfigProfileService.switching
+
+        ProfileSwitchOverlay {}
+    }
+
     Connections {
         target: ConfigProfileService
         function onPickerToggleRequested() {
@@ -1411,14 +1397,14 @@ Item {
 
                 Variants {
                     // Coreflame: the island shows track changes and volume itself
-                    model: !Form.chrome && SettingsData.osdMediaVolumeEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: !Form.chrome && SettingsData.osdMediaVolumeEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: MediaVolumeOSD {}
                 }
 
                 Variants {
                     // Coreflame: the island shows track changes and volume itself
-                    model: !Form.chrome && SettingsData.osdMediaPlaybackEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: !Form.chrome && SettingsData.osdMediaPlaybackEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: MediaPlaybackOSD {}
                 }
@@ -1466,13 +1452,13 @@ Item {
                 }
 
                 Variants {
-                    model: (SettingsData.osdKeyboardLayoutEnabled && KeyboardLayoutService.available) ? SettingsData.getFilteredScreens("osd") : []
+                    model: (SettingsData.osdKeyboardLayoutEnabled && KeyboardLayoutService.available) ? root.legacySystemLevelOsdScreens : []
 
                     delegate: KeyboardLayoutOSD {}
                 }
 
                 Variants {
-                    model: (SettingsData.osdInputMethodEnabled && Fcitx5Service.available) ? SettingsData.getFilteredScreens("osd") : []
+                    model: (SettingsData.osdInputMethodEnabled && Fcitx5Service.available) ? root.legacySystemLevelOsdScreens : []
 
                     delegate: InputMethodOSD {}
                 }
@@ -1490,7 +1476,7 @@ Item {
                 }
 
                 Variants {
-                    model: SettingsData.osdAudioOutputEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.osdAudioOutputEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: AudioOutputOSD {}
                 }
@@ -1503,7 +1489,7 @@ Item {
                 }
 
                 Variants {
-                    model: SettingsData.wellbeingBreaksEnabled ? SettingsData.getFilteredScreens("osd") : []
+                    model: SettingsData.wellbeingBreaksEnabled && SettingsData.osdBreakReminderEnabled ? root.legacySystemLevelOsdScreens : []
 
                     delegate: BreakWarningOSD {}
                 }
